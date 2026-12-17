@@ -113,7 +113,9 @@ test_that("the preview keeps pin information and escapes content", {
   expect_false(grepl("<details", html, fixed = TRUE))
   expect_match(html, "Sample pin", fixed = TRUE)
   expect_match(html, "<h2>Preview</h2>", fixed = TRUE)
-  expect_match(html, "Posit Connect Pin</span>", fixed = TRUE)
+  expect_match(html, '<span class="brand-name">Posit Connect Pin</span>', fixed = TRUE)
+  expect_equal(lengths(regmatches(html, gregexpr("Data pin", html, fixed = TRUE))), 1L)
+  expect_stylesheet_urls_resolve(output)
   for (removed in preview_removed_text) {
     expect_false(grepl(removed, html, fixed = TRUE), info = removed)
   }
@@ -129,6 +131,29 @@ test_that("the preview keeps pin information and escapes content", {
   expect_false(file.exists(file.path(output, "dictionary.html")))
   expect_true(file.exists(file.path(output, "pin.css")))
   expect_true(file.exists(file.path(output, "pin.js")))
+})
+
+test_that("the dictionary tab holds only the embedded frame", {
+  local_mocked_bindings(data_dict_render = function(...) invisible(NULL))
+  board <- structure(list(account = "TEST"), class = c("pins_board_connect", "pins_board"))
+  metadata <- list(
+    file = "data.csv", type = "csv",
+    user = list(data_dict = "tables: [{name: data, columns: []}]")
+  )
+  output <- withr::local_tempdir()
+  rsc_bundle_preview_create(board, "data", NULL, metadata, output, FALSE)
+  html <- paste(readLines(file.path(output, "index.html")), collapse = "\n")
+  panel <- regmatches(html, regexec(
+    '(?s)<section id="dictionary"[^>]*>(.*?)</section>', html, perl = TRUE
+  ))[[1L]][[2L]]
+  expect_equal(
+    trimws(panel),
+    '<iframe class="dictionary-frame" src="dictionary.html" title="Data dictionary" loading="lazy"></iframe>'
+  )
+  expect_match(html, "Data dictionary</a>", fixed = TRUE)
+  for (removed in preview_removed_text) {
+    expect_false(grepl(removed, html, fixed = TRUE), info = removed)
+  }
 })
 
 test_that("preview generation rejects payload filename collisions", {

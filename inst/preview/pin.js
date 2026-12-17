@@ -20,25 +20,39 @@ if (viewLinks.length) {
   window.addEventListener("hashchange", showPinView);
 }
 
+const RESET_DELAY_MS = 2000;
+const copyResets = new WeakMap();
+
+// Shows a copy state on the button and in its live region, then restores "Copy".
+function showCopyState(button, label, announcement, copied) {
+  clearTimeout(copyResets.get(button));
+  const status = button.parentElement.querySelector("[role=status]");
+  button.querySelector("[data-copy-label]").textContent = label;
+  status.textContent = announcement;
+  if (copied) button.dataset.copied = "true";
+  else delete button.dataset.copied;
+  copyResets.set(button, setTimeout(() => {
+    button.querySelector("[data-copy-label]").textContent = "Copy";
+    status.textContent = "";
+    delete button.dataset.copied;
+  }, RESET_DELAY_MS));
+}
+
 document.querySelectorAll("[data-copy-code]").forEach(button => {
   button.hidden = false;
   button.addEventListener("click", async () => {
     const code = document.getElementById(button.dataset.copyCode);
+    const name = button.dataset.copyName;
     try {
       await navigator.clipboard.writeText(code.textContent);
-      button.textContent = "Copied!";
-      button.dataset.copied = "true";
-      setTimeout(() => {
-        button.textContent = "Copy";
-        delete button.dataset.copied;
-      }, 2000);
+      showCopyState(button, "Copied!", `${name} code copied to the clipboard`, true);
     } catch {
       const range = document.createRange();
       range.selectNodeContents(code);
       const selection = window.getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      button.textContent = "Selected — copy to clipboard";
+      showCopyState(button, "Selected — copy to clipboard", `${name} code selected. Copy it to the clipboard.`, false);
     }
   });
 });

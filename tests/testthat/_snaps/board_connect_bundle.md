@@ -50,7 +50,7 @@
                 <section class="card" aria-labelledby="use-data">
                   <div class="card-head"><div><h2 id="use-data">Use this data</h2><p>Connect with your account, then read the pin.</p></div></div>
                   <div class="code-block">
-                    <div class="code-label"><h3>R</h3><button class="copy" type="button" data-copy-code="pin-r" aria-label="Copy R code" hidden>Copy</button></div>
+                    <div class="code-label"><h3>R</h3><button class="copy" type="button" data-copy-code="pin-r" data-copy-name="R" hidden><span data-copy-label>Copy</span><span class="visually-hidden">&nbsp;R code</span></button><span class="visually-hidden" role="status" aria-live="polite"></span></div>
                     <pre class="pin-code"><code id="pin-r" class="r">library(pins)
     
     board &lt;- board_connect(auth = &quot;envvar&quot;)
