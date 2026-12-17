@@ -93,7 +93,9 @@ pin_read <- function(
 #'   `pin_upload()` looks in the supplied directory or next to files from a
 #'   single directory. Pass `NULL` explicitly to skip discovery.
 #'   You can also supply YAML text in `metadata[["data_dict"]]`, which takes
-#'   precedence over discovery. Omit table `source` fields in the YAML.
+#'   precedence over discovery. The `data_dict` metadata key is reserved for
+#'   dictionary YAML, even when discovery is disabled. Omit table `source`
+#'   fields in the YAML.
 #'   On Connect, the dictionary appears in a tab on the preview page. Rendering
 #'   requires version `0.0.3` of the `data-dict` CLI. Install the CLI with
 #'   `datadict::dd_install(version = "0.0.3")`.

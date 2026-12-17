@@ -182,18 +182,20 @@ test_that("real CLI renders authored YAML in the Connect entrypoint", {
   expect_false(file.exists(file.path(failed, "index.html")))
 })
 
-test_that("Connect Parquet rendering embeds profiles without changing pin metadata", {
+test_that("Connect directory uploads preserve the sidecar and embed Parquet profiles", {
   data_dict_cli_or_skip()
   frame <- data.frame(id = 1:3, value = c(10, NA_real_, 30), group = c("a", "b", "a"))
   board <- board_temp()
-  authored <- withr::local_tempfile(fileext = ".yaml")
+  directory <- withr::local_tempdir()
+  authored <- file.path(directory, "data-dict.yaml")
   writeLines(c(
     "$version: 0.1.0", "tables:", "  - name: data", "    columns:",
     "      - {name: id, type: 'number(id)', examples: [1], constraints: [primary_key]}",
     "      - {name: value, type: number, examples: [10]}",
     "      - {name: group, type: string, examples: [a]}"
   ), authored)
-  pin_write(board, frame, "data", type = "parquet", data_dict = authored)
+  nanoparquet::write_parquet(frame, file.path(directory, "data.parquet"))
+  pin_upload(board, directory, "data")
   metadata <- pin_meta(board, "data")
   metadata$local <- metadata$version <- NULL
   metadata$created <- as_8601_compact(metadata$created)
@@ -201,13 +203,14 @@ test_that("Connect Parquet rendering embeds profiles without changing pin metada
   connect <- structure(list(account = "TEST", url = "https://example.com"),
                        class = c("pins_board_connect", "pins_board"))
   output <- withr::local_tempdir()
-  rsc_bundle(connect, "data", paths, metadata, frame, bundle_path = output)
+  rsc_bundle(connect, "data", paths, metadata, bundle_path = output)
   html <- paste(readLines(file.path(output, "dictionary.html")), collapse = "\n")
   match <- regmatches(html, regexec('(?s)<script[^>]*id="dict"[^>]*>(.*?)</script>', html, perl = TRUE))[[1L]]
   table <- jsonlite::fromJSON(match[[2L]], simplifyVector = FALSE)$tables[[1L]]
   profiles <- setNames(lapply(table$columns, `[[`, "profile"), vapply(table$columns, `[[`, character(1), "name"))
   expect_equal(table$rows, 3)
-  expect_equal(table$source$parquet, as.character(metadata$file))
+  expect_equal(table$source$parquet, "data.parquet")
+  expect_setequal(as.character(metadata$file), c("data.parquet", "data-dict.yaml"))
   expect_equal(profiles$id$distinct$count, 3)
   expect_equal(table$columns[[1L]]$examples, list(1))
   expect_true("primary_key" %in% unlist(table$columns[[1L]]$constraints))
@@ -223,7 +226,7 @@ test_that("Connect Parquet rendering embeds profiles without changing pin metada
     as.character(metadata$file)
   ))
   expect_false(grepl(output, html, fixed = TRUE))
-  expect_equal(as.data.frame(nanoparquet::read_parquet(file.path(output, metadata$file))), frame)
+  expect_equal(as.data.frame(nanoparquet::read_parquet(file.path(output, "data.parquet"))), frame)
 })
 
 test_that("failed renders remove partial HTML and temporary YAML", {

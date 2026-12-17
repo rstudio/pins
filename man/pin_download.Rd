@@ -58,7 +58,9 @@ link to a wiki or other documentation.}
 \code{pin_upload()} looks in the supplied directory or next to files from a
 single directory. Pass \code{NULL} explicitly to skip discovery.
 You can also supply YAML text in \code{metadata[["data_dict"]]}, which takes
-precedence over discovery. Omit table \code{source} fields in the YAML.
+precedence over discovery. The \code{data_dict} metadata key is reserved for
+dictionary YAML, even when discovery is disabled. Omit table \code{source}
+fields in the YAML.
 On Connect, the dictionary appears in a tab on the preview page. Rendering
 requires version \verb{0.0.3} of the \code{data-dict} CLI. Install the CLI with
 \code{datadict::dd_install(version = "0.0.3")}.}

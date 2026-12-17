@@ -134,6 +134,8 @@ data_dict_render <- function(
   if (file.exists(html_path) || fs::link_exists(html_path)) {
     cli::cli_abort("Generating a data dictionary would overwrite {.file {filename}}.")
   }
+  # The uploaded dictionary stays downloadable but is not a data file.
+  files <- files[basename(files) != "data-dict.yaml"]
   # Profiles use the bundle-relative path for one Parquet file and one table.
   if (length(files) == 1L && tolower(fs::path_ext(files)) == "parquet" &&
       length(document[["tables"]]) == 1L) {
