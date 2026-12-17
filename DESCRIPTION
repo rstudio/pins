@@ -22,6 +22,7 @@ Depends:
     R (>= 4.1.0)
 Imports:
     cli,
+    datadict (>= 0.1.0),
     digest,
     fs,
     generics,
@@ -43,7 +44,6 @@ Suggests:
     AzureStor,
     covr,
     data.table,
-    datadict,
     datasets,
     filelock,
     gitcreds,

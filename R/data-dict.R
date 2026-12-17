@@ -1,5 +1,4 @@
 data_dict_check_cli <- function() {
-  check_installed("datadict", reason = "to draft or render a pin data dictionary")
   output <- datadict::dd_run("--version", timeout = 5)$output
   if (!"data-dict 0.0.3" %in% output) {
     cli::cli_abort(c(
@@ -14,7 +13,7 @@ data_dict_run <- function(args) {
   datadict::dd_run(args, timeout = 300)
 }
 
-data_dict_parse <- function(text, allow_source = FALSE, call = caller_env()) {
+data_dict_parse <- function(text, call = caller_env()) {
   if (!is_string(text)) {
     cli::cli_abort("metadata$data_dict must contain YAML text.", call = call)
   }
@@ -32,7 +31,7 @@ data_dict_parse <- function(text, allow_source = FALSE, call = caller_env()) {
       }, logical(1)))) {
     cli::cli_abort("A data dictionary must contain a list of table mappings.", call = call)
   }
-  if (!allow_source && any(vapply(tables, function(table) {
+  if (any(vapply(tables, function(table) {
     "source" %in% names(table)
   }, logical(1)))) {
     cli::cli_abort("Pin data dictionaries must omit table source fields.", call = call)
@@ -40,46 +39,36 @@ data_dict_parse <- function(text, allow_source = FALSE, call = caller_env()) {
   document
 }
 
-data_dict_draft <- function(x, upload) {
-  directory <- tempfile()
-  dir.create(directory)
-  withr::defer(unlink(directory, recursive = TRUE))
-  output <- file.path(directory, "data-dict.yaml")
-  if (upload) {
-    paths <- fs::path_abs(x)
-    if (!length(paths) || any(tolower(fs::path_ext(paths)) != "parquet")) {
-      cli::cli_abort("data_dict = TRUE for pin_upload() requires Parquet files.")
-    }
-  } else {
-    if (!is.data.frame(x)) {
-      cli::cli_abort("data_dict = TRUE for pin_write() requires a data frame.")
-    }
-    paths <- file.path(directory, "data.parquet")
-    write_parquet(x, paths)
+# Discover a sidecar only when all supplied paths identify the same directory.
+data_dict_directory <- function(paths) {
+  if (!length(paths)) {
+    return(NULL)
   }
-  data_dict_run(c("draft", paths, "-o", output))
-  document <- data_dict_parse(
-    paste(readLines(output), collapse = "\n"), allow_source = TRUE
-  )
-  tables <- document[["tables"]]
-  document[["tables"]] <- lapply(tables, function(table) {
-    table[["source"]] <- NULL
-    table
-  })
-  yaml::as.yaml(document)
+  paths <- fs::path_abs(paths)
+  directories <- fs::path_dir(paths)
+  is_dir <- fs::is_dir(paths)
+  directories[is_dir] <- paths[is_dir]
+  directories <- unique(directories)
+  if (length(directories) == 1L) {
+    directories[[1L]]
+  }
 }
 
-data_dict_metadata <- function(metadata, data_dict, x, upload = FALSE, call = caller_env()) {
+data_dict_metadata <- function(metadata, data_dict, directory = NULL, call = caller_env()) {
   dictionary <- metadata[["data_dict"]]
+  if (is.null(data_dict) && is.null(dictionary) && !is.null(directory)) {
+    candidate <- fs::path(directory, "data-dict.yaml")
+    if (fs::is_file(candidate)) {
+      data_dict <- candidate
+    }
+  }
   if (is.null(data_dict) && is.null(dictionary)) {
     return(metadata)
   }
   if (!is.null(data_dict) && !is.null(dictionary)) {
     cli::cli_abort("Supply data_dict or metadata$data_dict, not both.", call = call)
   }
-  if (isTRUE(data_dict)) {
-    metadata[["data_dict"]] <- data_dict_draft(x, upload)
-  } else if (is_string(data_dict)) {
+  if (is_string(data_dict)) {
     path <- fs::path_expand(data_dict)
     if (!fs::is_file(path)) {
       cli::cli_abort(
@@ -100,7 +89,7 @@ data_dict_metadata <- function(metadata, data_dict, x, upload = FALSE, call = ca
     Encoding(text) <- "UTF-8"
     metadata[["data_dict"]] <- text
   } else if (!is.null(data_dict)) {
-    cli::cli_abort("data_dict must be NULL, TRUE, or a YAML file path.", call = call)
+    cli::cli_abort("data_dict must be NULL or a YAML file path.", call = call)
   }
   data_dict_parse(metadata[["data_dict"]], call = call)
   metadata

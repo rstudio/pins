@@ -43,17 +43,18 @@ test_that("generates index files", {
 })
 
 test_that("generates preview data", {
-  # for data frame
-  expect_snapshot({
-    df <- data.frame(x = 1:2, y = c("a", "b"), stringsAsFactors = FALSE)
-    str(rsc_bundle_preview_data(df))
-    str(rsc_bundle_preview_data(df, preview = FALSE))
-  })
-
-  # for NULL
-  expect_snapshot({
-    str(rsc_bundle_preview_data(NULL))
-  })
+  df <- data.frame(x = 1:2, y = c("a", "b"))
+  expect_equal(rsc_bundle_preview_data(df), list(
+    data = df,
+    columns = list(
+      list(name = "x", label = "x", align = "right", type = ""),
+      list(name = "y", label = "y", align = "left", type = "")
+    ),
+    options = list(columns = list(max = 10), rows = list(min = 1, total = 2))
+  ))
+  empty <- list(data = list(), columns = list())
+  expect_equal(rsc_bundle_preview_data(df, preview = FALSE), empty)
+  expect_equal(rsc_bundle_preview_data(NULL), empty)
 })
 
 

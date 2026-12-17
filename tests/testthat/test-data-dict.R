@@ -1,6 +1,7 @@
 dictionary <- paste0(
-  '$version: 0.1.0\ntables:\n  - name: data\n    columns:\n',
-  '      - name: id\n        type: integer\n'
+  "$version: 0.1.0\n$learn_more: https://data-dict.tidyverse.org/\n",
+  "tables:\n  - name: data\n    columns:\n",
+  "      - name: id\n        type: number(id)\n        examples: [1, 2]\n"
 )
 
 data_dict_cli_or_skip <- function() {
@@ -71,7 +72,7 @@ test_that("metadata-only dictionary updates can be forced", {
 })
 
 test_that("invalid options, conflicts and unsafe sources are rejected", {
-  expect_error(data_dict_metadata(NULL, FALSE, NULL), "must be NULL, TRUE")
+  expect_error(data_dict_metadata(NULL, FALSE, NULL), "must be NULL or a YAML file path")
   expect_error(data_dict_metadata(list(data_dict = dictionary), TRUE, NULL), "not both")
   expect_error(data_dict_metadata(list(data_dict = "tables: [oops]"), NULL, NULL), "table mappings")
   expect_error(data_dict_metadata(list(data_dict = "tables: []"), NULL, NULL), "table mappings")
@@ -79,8 +80,7 @@ test_that("invalid options, conflicts and unsafe sources are rejected", {
   expect_error(data_dict_metadata(list(data_dict = "[broken"), NULL, NULL), "Invalid data dictionary")
   source <- 'template: &table {name: data, source: {parquet: /secret/data.parquet}}\ntables: [*table]'
   expect_error(data_dict_metadata(list(data_dict = source), NULL, NULL), "omit table source")
-  expect_error(data_dict_metadata(NULL, TRUE, list(id = 1)), "data frame")
-  expect_error(data_dict_metadata(NULL, TRUE, "data.csv", upload = TRUE), "Parquet")
+  expect_error(data_dict_metadata(NULL, TRUE), "must be NULL or a YAML file path")
 })
 
 test_that("dictionary file errors name the path and public call", {
@@ -109,38 +109,16 @@ test_that("rendering preserves an existing entrypoint", {
   expect_equal(readLines(file.path(path, "index.html")), "publisher's original")
 })
 
-test_that("only the supported CLI release can draft or render pins", {
+test_that("only the supported CLI release can render dictionaries", {
   skip_if_not_installed("datadict")
   version <- c("launcher message", "data-dict 0.0.3")
   local_mocked_bindings(dd_run = function(args, ...) {
     if (identical(args, "--version")) list(output = version) else args
   }, .package = "datadict")
-  expect_equal(data_dict_run("draft"), "draft")
+  expect_equal(data_dict_run("render"), "render")
   for (version in c("data-dict 0.0.4", "data-dict 0.0.3.dev1", "unknown")) {
-    expect_error(data_dict_run("draft"), "Unsupported data-dict CLI version")
+    expect_error(data_dict_run("render"), "Unsupported data-dict CLI version")
   }
-})
-
-test_that("draft removes source paths from every table", {
-  draft <- paste(
-    "$version: 0.1.0",
-    "tables:",
-    "  - name: first",
-    "    source: {parquet: /private/first.parquet}",
-    "    columns:",
-    "      - {name: id, type: integer}",
-    "  - name: second",
-    "    source: {parquet: /private/second.parquet}",
-    "    columns:",
-    "      - {name: value, type: string}",
-    sep = "\n"
-  )
-  local_mocked_bindings(data_dict_run = function(args) writeLines(draft, args[[4L]]))
-
-  metadata <- data_dict_metadata(NULL, TRUE, data.frame(id = 1:2))
-  tables <- yaml::yaml.load(metadata[["data_dict"]])[["tables"]]
-  expect_length(tables, 2L)
-  expect_true(all(vapply(tables, function(table) is.null(table[["source"]]), logical(1))))
 })
 
 test_that("render adds a source only for one Parquet file and one table", {
@@ -170,14 +148,16 @@ test_that("render adds a source only for one Parquet file and one table", {
   }, logical(1))))
 })
 
-test_that("real CLI drafts portable YAML and renders the Connect entrypoint", {
+test_that("real CLI renders authored YAML in the Connect entrypoint", {
   data_dict_cli_or_skip()
   board <- board_temp()
-  frame <- data.frame(id = 1:2, value = c(10, 20))
-  pin_write(board, frame, "data", type = "csv", data_dict = TRUE)
+  frame <- data.frame(id = 1:2)
+  withr::local_dir(withr::local_tempdir())
+  writeBin(charToRaw(dictionary), "data-dict.yaml")
+  pin_write(board, frame, "data", type = "csv")
   metadata <- pin_meta(board, "data")
   document <- yaml::yaml.load(metadata$user[["data_dict"]])
-  expect_equal(vapply(document[["tables"]][[1L]][["columns"]], `[[`, character(1), "name"), c("id", "value"))
+  expect_equal(vapply(document[["tables"]][[1L]][["columns"]], `[[`, character(1), "name"), "id")
   expect_false("source" %in% names(document[["tables"]][[1L]]))
   expect_equal(pin_read(board, "data"), frame)
   paths <- pin_download(board, "data")
@@ -197,13 +177,8 @@ test_that("real CLI drafts portable YAML and renders the Connect entrypoint", {
   expect_false(is.na(read_meta(output)$created))
   expect_equal(utils::read.csv(file.path(output, basename(paths))), frame)
   expect_equal(jsonlite::read_json(file.path(output, "manifest.json"))$metadata$primary_html, "index.html")
-  parquet <- withr::local_tempfile(fileext = ".parquet")
-  write_parquet(frame, parquet)
-  pin_upload(board, parquet, "upload", data_dict = TRUE)
-  uploaded <- yaml::yaml.load(pin_meta(board, "upload")$user[["data_dict"]])
-  expect_false("source" %in% names(uploaded[["tables"]][[1L]]))
   failed <- withr::local_tempdir()
-  expect_error(data_dict_render(sub("integer", "not-a-data-dict-type", dictionary), failed), "data-dict failed")
+  expect_error(data_dict_render(sub("number(id)", "not-a-data-dict-type", dictionary, fixed = TRUE), failed), "data-dict failed")
   expect_false(file.exists(file.path(failed, "index.html")))
 })
 
@@ -261,22 +236,6 @@ test_that("failed renders remove partial HTML and temporary YAML", {
   expect_length(list.files(output), 0L)
 })
 
-test_that("drafting removes sources from every table and resolves upload paths", {
-  arguments <- NULL
-  local_mocked_bindings(data_dict_run = function(args) {
-    arguments <<- args
-    writeLines(c("tables:",
-      "  - {name: first, source: {parquet: first.parquet}, columns: []}",
-      "  - {name: second, source: {parquet: second.parquet}, columns: []}"),
-      args[[length(args)]])
-  })
-  output <- data_dict_metadata(NULL, TRUE, c("first.parquet", "second.parquet"), upload = TRUE)
-  document <- yaml::yaml.load(output[["data_dict"]])
-  expect_equal(length(document[["tables"]]), 2L)
-  expect_true(all(vapply(document[["tables"]], function(table) is.null(table[["source"]]), logical(1))))
-  expect_equal(arguments[2:3], as.character(fs::path_abs(c("first.parquet", "second.parquet"))))
-})
-
 test_that("render preserves a pre-existing dangling output symlink", {
   skip_on_os("windows")
   output <- withr::local_tempdir()
@@ -284,4 +243,51 @@ test_that("render preserves a pre-existing dangling output symlink", {
   fs::link_create(file.path(output, "missing.html"), html)
   expect_error(data_dict_render(dictionary, output, filename = "dictionary.html"), "overwrite")
   expect_true(fs::link_exists(html))
+})
+
+test_that("pin_write discovers authored YAML and supports overrides", {
+  withr::local_dir(withr::local_tempdir())
+  writeBin(charToRaw(dictionary), "data-dict.yaml")
+  authored <- paste0(dictionary, "# override")
+  writeBin(charToRaw(authored), "authored.yaml")
+  board <- board_temp()
+  frame <- data.frame(id = 1:2)
+  pin_write(board, frame, "discovered", type = "csv")
+  pin_write(board, frame, "explicit", type = "csv", data_dict = "authored.yaml")
+  pin_write(board, frame, "metadata", type = "csv", metadata = list(data_dict = authored))
+  pin_write(board, frame, "disabled", type = "csv", data_dict = NULL)
+
+  expect_equal(pin_meta(board, "discovered")$user[["data_dict"]], sub("\n$", "", dictionary))
+  expect_equal(pin_meta(board, "explicit")$user[["data_dict"]], authored)
+  expect_equal(pin_meta(board, "metadata")$user[["data_dict"]], authored)
+  expect_null(pin_meta(board, "disabled")$user[["data_dict"]])
+
+  writeLines("tables: [oops]", "data-dict.yaml")
+  expect_error(pin_write(board, frame, "invalid", type = "csv"), "table mappings")
+})
+
+test_that("pin_upload discovers dictionaries from the supplied paths", {
+  withr::local_dir(withr::local_tempdir())
+  dir.create("project")
+  dir.create("project/nested")
+  dir.create("other")
+  writeLines("tables: [oops]", "data-dict.yaml")
+  writeBin(charToRaw(dictionary), "project/data-dict.yaml")
+  writeLines("a", "project/first.txt")
+  writeLines("b", "project/second.txt")
+  writeLines("c", "project/nested/third.txt")
+  writeLines("d", "other/fourth.txt")
+  board <- board_temp()
+  pin_upload(board, "project", "directory")
+  pin_upload(board, c("project/first.txt", "project/second.txt"), "siblings")
+  pin_upload(board, c("project/first.txt", "other/fourth.txt"), "unrelated")
+  pin_upload(board, "project/first.txt", "disabled", data_dict = NULL)
+
+  expected <- sub("\n$", "", dictionary)
+  expect_equal(pin_meta(board, "directory")$user[["data_dict"]], expected)
+  expect_equal(pin_meta(board, "siblings")$user[["data_dict"]], expected)
+  expect_null(pin_meta(board, "unrelated")$user[["data_dict"]])
+  expect_null(pin_meta(board, "disabled")$user[["data_dict"]])
+  expect_setequal(basename(pin_download(board, "directory")),
+    c("data-dict.yaml", "first.txt", "second.txt", "third.txt"))
 })

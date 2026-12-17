@@ -88,13 +88,15 @@ pin_read <- function(
 #'   identical to the last version (compared using the hash). The hash covers
 #'   pin contents, not metadata, so set this to `TRUE` to store metadata-only
 #'   changes. Defaults to `FALSE`.
-#' @param data_dict Optional YAML file path, or `TRUE` to draft a dictionary
-#'   from a data frame (`pin_write()`) or Parquet files (`pin_upload()`). You
-#'   can also pass YAML text in `metadata[["data_dict"]]`. For Connect, the
-#'   publisher renders `dictionary.html`; `index.html` keeps the pin overview
-#'   and adds a dictionary view. Drafting and rendering require
-#'   the `datadict` R package and version `0.0.3` of the `data-dict` CLI.
-#'   Install the CLI with `datadict::dd_install(version = "0.0.3")`.
+#' @param data_dict Path to an authored data dictionary YAML file. By default,
+#'   `pin_write()` looks for `data-dict.yaml` in the working directory.
+#'   `pin_upload()` looks in the supplied directory or next to files from a
+#'   single directory. Pass `NULL` explicitly to skip discovery.
+#'   You can also supply YAML text in `metadata[["data_dict"]]`, which takes
+#'   precedence over discovery. Omit table `source` fields in the YAML.
+#'   On Connect, the dictionary appears in a tab on the preview page. Rendering
+#'   requires version `0.0.3` of the `data-dict` CLI. Install the CLI with
+#'   `datadict::dd_install(version = "0.0.3")`.
 #' @rdname pin_read
 #' @export
 pin_write <- function(
@@ -138,12 +140,8 @@ pin_write <- function(
     }
   }
   check_metadata(metadata)
-  if (isTRUE(data_dict) && !is.null(metadata[["data_dict"]])) {
-    cli::cli_abort("Supply data_dict or metadata$data_dict, not both.")
-  }
-  if (!isTRUE(data_dict)) {
-    metadata <- data_dict_metadata(metadata, data_dict, x)
-  }
+  directory <- if (missing(data_dict)) getwd()
+  metadata <- data_dict_metadata(metadata, data_dict, directory)
   check_character(tags, allow_null = TRUE)
   check_character(urls, allow_null = TRUE)
   if (!is_string(name)) {
@@ -186,9 +184,6 @@ pin_write <- function(
     }
   }
 
-  if (isTRUE(data_dict)) {
-    meta$user <- data_dict_metadata(metadata, data_dict, x)
-  }
   check_dots_used()
   name <- pin_store(board, name, paths, meta, versioned = versioned, x = x, ...)
   pins_inform("Writing to pin '{name}'")

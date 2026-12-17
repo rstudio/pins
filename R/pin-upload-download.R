@@ -67,6 +67,9 @@ pin_upload <- function(
   check_character(tags, allow_null = TRUE)
   check_character(urls, allow_null = TRUE)
 
+  directory <- if (missing(data_dict)) data_dict_directory(paths)
+  metadata <- data_dict_metadata(metadata, data_dict, directory)
+
   # Expand any directories
   is_dir <- fs::is_dir(paths)
   if (any(is_dir)) {
@@ -79,8 +82,6 @@ pin_upload <- function(
     )
     paths <- as.character(unlist(paths, use.names = FALSE))
   }
-
-  metadata <- data_dict_metadata(metadata, data_dict, paths, upload = TRUE)
 
   meta <- standard_meta(
     paths = paths,

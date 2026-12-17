@@ -21,12 +21,12 @@ test_that("incomplete renderer HTML fails without leaving output", {
   expect_length(list.files(output), 0L)
 })
 
-test_that("hash-identical writes avoid drafting and keep the pin readable", {
+test_that("hash-identical writes avoid rendering and keep the pin readable", {
   frame <- data.frame(id = 1:2)
   board <- board_temp()
   pin_write(board, frame, "data", type = "csv")
   local_mocked_bindings(data_dict_check_cli = function() stop("Skipped write consulted CLI"))
   ui_loud()
-  expect_message(pin_write(board, frame, "data", type = "csv", data_dict = TRUE), "force_identical_write")
+  expect_message(pin_write(board, frame, "data", type = "csv", metadata = list(data_dict = "tables: [{name: data, columns: []}]")), "force_identical_write")
   expect_equal(pin_read(board, "data"), frame)
 })

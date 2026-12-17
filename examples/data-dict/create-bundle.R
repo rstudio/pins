@@ -9,7 +9,7 @@ if (dir.exists(output) && length(list.files(output, all.files = TRUE, no.. = TRU
   stop("The output directory must be empty.")
 }
 dictionary <- if (length(args) == 1L) {
-  TRUE
+  "examples/data-dict/data-dict.yaml"
 } else if (identical(args[[2L]], "--no-dictionary")) {
   NULL
 } else {

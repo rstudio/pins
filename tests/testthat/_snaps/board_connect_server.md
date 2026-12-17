@@ -26,21 +26,6 @@
       ! Found multiple matching Posit Connect servers
       i Please disambiguate with `server` and/or `account`
 
-# auth is hidden
-
-    Code
-      server <- rsc_server_manual("http://example.com", "SECRET")
-      server$auth
-    Output
-      <hidden>
-    Code
-      str(list(1, server$auth, 2))
-    Output
-      List of 3
-       $ : num 1
-       $ : <hidden>
-       $ : num 2
-
 # clearly errors if env vars missing
 
     Code

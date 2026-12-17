@@ -55,11 +55,11 @@ test_that("server url is normalised", {
 })
 
 test_that("auth is hidden", {
-  expect_snapshot({
-    server <- rsc_server_manual("http://example.com", "SECRET")
-    server$auth
-    str(list(1, server$auth, 2))
-  })
+  server <- rsc_server_manual("http://example.com", "SECRET")
+  expect_output(print(server$auth), "^<hidden>$")
+  printed <- capture.output(str(list(1, server$auth, 2)))
+  expect_match(printed[[3]], "^ +\\$ : +<hidden>$")
+  expect_false(any(grepl("SECRET", printed, fixed = TRUE)))
 })
 
 test_that("clearly errors if env vars missing", {
