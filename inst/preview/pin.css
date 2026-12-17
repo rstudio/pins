@@ -144,14 +144,14 @@ dt, .code-label h3 { font-family: var(--ui-font-mono); font-size: var(--ui-text-
 dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 
 /* Tabs */
-.views { display: flex; overflow-x: auto; border-bottom: 1px solid var(--ui-line); margin-bottom: var(--ui-space-6); }
+/* The divider is an inset shadow so the tabs stay inside the box and the bar never scrolls. */
+.views { display: flex; flex-wrap: wrap; box-shadow: inset 0 -1px 0 var(--ui-line); margin-bottom: var(--ui-space-6); }
 .views a {
   display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--ui-space-6);
-  margin-bottom: -1px; border-bottom: 3px solid transparent;
+  border-bottom: 3px solid transparent;
   color: var(--ui-ink-muted); text-decoration: none; white-space: nowrap;
 }
 .views a:hover { color: var(--ui-ink); }
-.views a:focus-visible { outline-offset: -2px; }
 .views a[aria-current="page"] { color: var(--ui-ink); font-weight: var(--ui-weight-bold); border-bottom-color: var(--ui-ink); }
 
 /* Cards */
