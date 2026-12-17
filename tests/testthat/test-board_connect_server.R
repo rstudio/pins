@@ -37,6 +37,59 @@ test_that("delivers useful messages if can't find RSC account", {
   expect_snapshot(rsc_server_rsconnect(), error = TRUE)
 })
 
+test_that("works with API key accounts (#910)", {
+  mockery::stub(
+    rsc_server_rsconnect,
+    "rsconnect::accounts",
+    data.frame(name = "h", server = "a")
+  )
+  mockery::stub(
+    rsc_server_rsconnect,
+    "rsconnect::serverInfo",
+    list(url = "http://example.com/__api__")
+  )
+  mockery::stub(
+    rsc_server_rsconnect,
+    "rsconnect::accountInfo",
+    list(
+      name = "h",
+      server = "a",
+      apiKey = structure("SECRET", class = "rsconnect_secret")
+    )
+  )
+
+  server <- rsc_server_rsconnect()
+  expect_equal(server$url, "http://example.com")
+  expect_s3_class(server$auth, "pins_hidden")
+  expect_true(is.character(server$auth))
+
+  auth <- rsc_auth(server, "/", "GET", NULL)
+  expect_equal(auth$headers[["Authorization"]], "Key SECRET")
+})
+
+test_that("works with token accounts", {
+  mockery::stub(
+    rsc_server_rsconnect,
+    "rsconnect::accounts",
+    data.frame(name = "h", server = "a")
+  )
+  mockery::stub(
+    rsc_server_rsconnect,
+    "rsconnect::serverInfo",
+    list(url = "http://example.com/__api__")
+  )
+  mockery::stub(
+    rsc_server_rsconnect,
+    "rsconnect::accountInfo",
+    list(name = "h", server = "a", token = "TOKEN", private_key = "KEY")
+  )
+
+  server <- rsc_server_rsconnect()
+  expect_type(server$auth, "list")
+  expect_equal(server$auth$token, "TOKEN")
+  expect_s3_class(server$auth$private_key, "pins_hidden")
+})
+
 
 # rsc_server_envvar -------------------------------------------------------
 

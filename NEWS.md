@@ -12,6 +12,8 @@
 
 * Fixed `pin_read()` for legacy pins (`api_version` 0), which failed with "a character vector argument expected" in pins 1.4.2 (#904).
 
+* Fixed `board_connect(auth = "rsconnect")` for accounts registered with `rsconnect::connectApiUser()`, which failed with "attempt to set an attribute on NULL" on R 4.6. These accounts now authenticate with their API key (#910).
+
 # pins 1.4.2
 
 * Added support of the `qs2` format (#865, @atsyplenkov).

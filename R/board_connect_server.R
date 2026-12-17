@@ -104,13 +104,23 @@ rsc_server_rsconnect <- function(server = NULL, name = NULL) {
 
   server_info <- rsconnect::serverInfo(accounts$server)
   account_info <- rsconnect::accountInfo(accounts$name, accounts$server)
-  account_info$private_key <- new_hidden(account_info$private_key)
+
+  if (!is.null(account_info$apiKey)) {
+    # Accounts registered with rsconnect::connectApiUser() use an API key
+    # instead of a signed token, so authenticate like `auth = "manual"`
+    auth <- new_hidden(unclass(account_info$apiKey))
+  } else {
+    if (!is.null(account_info$private_key)) {
+      account_info$private_key <- new_hidden(account_info$private_key)
+    }
+    auth <- account_info
+  }
 
   list(
     url = rsc_normalize_server_url(server_info$url),
     account = accounts$name,
     server_name = accounts$server,
-    auth = account_info
+    auth = auth
   )
 }
 
@@ -129,5 +139,8 @@ print.pins_hidden <- function(x, ...) {
 }
 #' @export
 str.pins_hidden <- function(object, ...) {
-  cat(" <hidden>\n")
+  # R > 4.6 writes the space after "$ name:" itself (PR#18719), so add a
+  # leading space only where str() output still starts with one
+  lead <- if (startsWith(utils::capture.output(utils::str(1L)), " ")) " " else ""
+  cat(lead, "<hidden>\n", sep = "")
 }
