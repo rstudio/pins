@@ -112,6 +112,11 @@ test_that("the preview keeps pin information and escapes content", {
   expect_match(sections[[2L]], "Download metadata", fixed = TRUE)
   expect_false(grepl("<details", html, fixed = TRUE))
   expect_match(html, "Sample pin", fixed = TRUE)
+  expect_match(html, "<h2>Preview</h2>", fixed = TRUE)
+  expect_match(html, "Posit Connect Pin</span>", fixed = TRUE)
+  for (removed in preview_removed_text) {
+    expect_false(grepl(removed, html, fixed = TRUE), info = removed)
+  }
   expect_match(html, "data%20%22%3Ctag%3E.csv", fixed = TRUE)
   expect_match(html, "board.pin_read(&quot;TEST/data&quot;)", fixed = TRUE)
   expect_match(html, "https://example.com/", fixed = TRUE)

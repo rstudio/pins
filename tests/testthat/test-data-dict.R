@@ -170,6 +170,11 @@ test_that("real CLI renders authored YAML in the Connect entrypoint", {
   index <- paste(readLines(file.path(output, "index.html")), collapse = "\n")
   dictionary_html <- paste(readLines(file.path(output, "dictionary.html")), collapse = "\n")
   expect_match(index, "dictionary.html")
+  expect_match(index, '<iframe class="dictionary-frame" src="dictionary.html"', fixed = TRUE)
+  expect_match(index, "Data dictionary", fixed = TRUE)
+  for (removed in preview_removed_text) {
+    expect_false(grepl(removed, index, fixed = TRUE), info = removed)
+  }
   expect_match(dictionary_html, "Data dictionary")
   expect_match(dictionary_html, '<script src="theme.js"></script>', fixed = TRUE)
   expect_match(dictionary_html, "#theme-toggle{display:none}", fixed = TRUE)
@@ -222,7 +227,7 @@ test_that("Connect directory uploads preserve the sidecar and embed Parquet prof
   expect_false("source" %in% names(yaml::yaml.load(metadata$user[["data_dict"]])[["tables"]][[1L]]))
   expect_setequal(list.files(output), c(
     "index.html", "dictionary.html", "dictionary.js", "data.txt", "manifest.json",
-    "highlight.js-9.15.9", "pagedtable-1.1", "pin.css", "pin.js", "theme.js",
+    "fonts", "highlight.js-9.15.9", "pagedtable-1.1", "pin.css", "pin.js", "theme.js",
     as.character(metadata$file)
   ))
   expect_false(grepl(output, html, fixed = TRUE))

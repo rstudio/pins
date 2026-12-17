@@ -26,7 +26,12 @@ document.querySelectorAll("[data-copy-code]").forEach(button => {
     const code = document.getElementById(button.dataset.copyCode);
     try {
       await navigator.clipboard.writeText(code.textContent);
-      button.textContent = "Copied";
+      button.textContent = "Copied!";
+      button.dataset.copied = "true";
+      setTimeout(() => {
+        button.textContent = "Copy";
+        delete button.dataset.copied;
+      }, 2000);
     } catch {
       const range = document.createRange();
       range.selectNodeContents(code);

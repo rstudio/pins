@@ -16,23 +16,18 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="topbar">
       <div class="topbar-inner">
-        <div class="brand">
-          <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M6 8L16 3l10 5v16l-10 5-10-5V8zM6 8l10 5 10-5M16 13v16M6 16l10 5 10-5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-          Posit Connect <small>Shared data</small>
-        </div>
-        <span class="badge">Data pin</span>
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M6 8L16 3l10 5v16l-10 5-10-5V8zM6 8l10 5 10-5M16 13v16M6 16l10 5 10-5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span class="brand-name">Posit Connect Pin</span>
       </div>
     </header>
     <main id="main">
       <header class="hero">
-        <p class="eyebrow">Published from R</p>
         <h1>{{pin_name}}</h1>
         {{#pin_metadata}}
         {{#description}}<p class="description">{{.}}</p>{{/description}}
         <dl class="facts">
           <div><dt>Format</dt><dd>{{format}}</dd></div>
           {{#date}}<div><dt>Last updated</dt><dd>{{.}} UTC</dd></div>{{/date}}
-          <div><dt>Pin API</dt><dd>v{{api_version}}</dd></div>
           {{#hash}}<div><dt>Content hash</dt><dd>{{.}}</dd></div>{{/hash}}
         </dl>
         {{/pin_metadata}}
@@ -49,7 +44,7 @@
           <div class="stack">
             {{#has_preview}}
             <section class="card">
-              <div class="card-head"><div><h2>Data preview</h2><p>Up to 100 rows from this version</p></div></div>
+              <div class="card-head"><div><h2>Preview</h2><p>Up to 100 rows from this version</p></div></div>
               <div class="table-wrap">
                 <div data-pagedtable>
                   <script data-pagedtable-source type="application/json">{{{data_preview}}}</script>
@@ -84,10 +79,6 @@ board.{{read_method}}({{pin_name_literal}})</code></pre>
                 {{#pin_files}}
                 <a class="file-link" href="{{url}}" download><span>{{name}}</span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v9m-4-4 4 4 4-4M4 13v4h12v-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
                 {{/pin_files}}
-                {{#has_dictionary}}
-                <a class="file-link" href="dictionary.html" target="_blank" rel="noopener"><span>Open data dictionary</span><span aria-hidden="true">↗</span></a>
-                {{/has_dictionary}}
-                <p class="helper">Files from this published version.</p>
               </div>
             </section>
           </aside>
@@ -110,13 +101,7 @@ board.{{read_method}}({{pin_name_literal}})</code></pre>
       </section>
       {{#has_dictionary}}
       <section id="dictionary" data-pin-panel aria-label="Data dictionary">
-        <div class="card">
-          <div class="dictionary-toolbar">
-            <div><h2>Data dictionary</h2><p>Explore column definitions, constraints, and available profiles.</p></div>
-            <a href="dictionary.html" target="_blank" rel="noopener">Open full page ↗</a>
-          </div>
-          <iframe class="dictionary-frame" src="dictionary.html" title="Data dictionary" loading="lazy"></iframe>
-        </div>
+        <iframe class="dictionary-frame" src="dictionary.html" title="Data dictionary" loading="lazy"></iframe>
       </section>
       {{/has_dictionary}}
       <p class="footer">Published with pins for R · Data and metadata stay together in this pin.</p>

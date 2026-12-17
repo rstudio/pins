@@ -133,7 +133,6 @@ rsc_bundle_preview_index <- function(
         format(parse_8601_compact(metadata$created), tz = "UTC")
       },
       format = paste(metadata$type, collapse = ", "),
-      api_version = metadata$api_version %||% "0",
       hash = metadata$pin_hash,
       description = metadata$description
     ),
