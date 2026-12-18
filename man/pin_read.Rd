@@ -19,7 +19,8 @@ pin_write(
   versioned = NULL,
   tags = NULL,
   urls = NULL,
-  force_identical_write = FALSE
+  force_identical_write = FALSE,
+  data_dict = NULL
 )
 }
 \arguments{
@@ -38,9 +39,10 @@ you expect. You can find the hash of an existing pin by looking for
 \item{type}{File types used to save \code{x} to disk. Supports a single type or a
 vector of types (to pin in more than one format. Each type must be one of
 "csv", "json", "rds", "parquet", "arrow", or "qs2". If not supplied,
-will use JSON for bare lists and RDS for everything else. Be aware that CSV
-and JSON are plain text formats, while RDS, Parquet, Arrow, and
-\href{https://CRAN.R-project.org/package=qs2}{qs2} are binary formats.}
+will use JSON for bare lists, Parquet for data frames, and RDS for
+everything else. Be aware that CSV and JSON are plain text formats, while
+RDS, Parquet, Arrow, and \href{https://CRAN.R-project.org/package=qs2}{qs2} are
+binary formats.}
 
 \item{...}{Additional arguments passed on to methods for a specific board.}
 
@@ -66,8 +68,23 @@ discoverability on shared boards.}
 link to a wiki or other documentation.}
 
 \item{force_identical_write}{Store the pin even if the pin contents are
-identical to the last version (compared using the hash). Only the pin
-contents are compared, not the pin metadata. Defaults to \code{FALSE}.}
+identical to the last version (compared using the hash). The hash covers
+pin contents, not metadata, so set this to \code{TRUE} to store metadata-only
+changes. Defaults to \code{FALSE}.}
+
+\item{data_dict}{Path to an authored data dictionary YAML file. By default,
+\code{pin_write()} looks for \code{data-dict.yaml} in the working directory, but
+only when \code{x} is a data frame. To attach a dictionary to another object,
+pass its path. \code{pin_upload()} looks in the supplied directory or next to
+files from a single directory. Pass \code{NULL} explicitly to skip discovery
+and publish without a dictionary.
+You can also supply YAML text in \code{metadata[["data_dict"]]}, which takes
+precedence over discovery. The \code{data_dict} metadata key is reserved for
+dictionary YAML, even when discovery is disabled. Omit table \code{source}
+fields in the YAML.
+On Connect, the dictionary appears in a tab on the preview page. Rendering
+requires version \verb{0.0.3} of the \code{data-dict} CLI. Install the CLI with
+\code{datadict::dd_install(version = "0.0.3")}.}
 }
 \value{
 \code{pin_read()} returns an R object read from the pin;

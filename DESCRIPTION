@@ -22,6 +22,7 @@ Depends:
     R (>= 4.1.0)
 Imports:
     cli,
+    datadict (>= 0.1.0),
     digest,
     fs,
     generics,

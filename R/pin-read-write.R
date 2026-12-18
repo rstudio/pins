@@ -85,8 +85,22 @@ pin_read <- function(
 #' @param urls A character vector of URLs for more info on the pin, such as a
 #'   link to a wiki or other documentation.
 #' @param force_identical_write Store the pin even if the pin contents are
-#'   identical to the last version (compared using the hash). Only the pin
-#'   contents are compared, not the pin metadata. Defaults to `FALSE`.
+#'   identical to the last version (compared using the hash). The hash covers
+#'   pin contents, not metadata, so set this to `TRUE` to store metadata-only
+#'   changes. Defaults to `FALSE`.
+#' @param data_dict Path to an authored data dictionary YAML file. By default,
+#'   `pin_write()` looks for `data-dict.yaml` in the working directory, but
+#'   only when `x` is a data frame. To attach a dictionary to another object,
+#'   pass its path. `pin_upload()` looks in the supplied directory or next to
+#'   files from a single directory. Pass `NULL` explicitly to skip discovery
+#'   and publish without a dictionary.
+#'   You can also supply YAML text in `metadata[["data_dict"]]`, which takes
+#'   precedence over discovery. The `data_dict` metadata key is reserved for
+#'   dictionary YAML, even when discovery is disabled. Omit table `source`
+#'   fields in the YAML.
+#'   On Connect, the dictionary appears in a tab on the preview page. Rendering
+#'   requires version `0.0.3` of the `data-dict` CLI. Install the CLI with
+#'   `datadict::dd_install(version = "0.0.3")`.
 #' @rdname pin_read
 #' @export
 pin_write <- function(
@@ -101,7 +115,8 @@ pin_write <- function(
   versioned = NULL,
   tags = NULL,
   urls = NULL,
-  force_identical_write = FALSE
+  force_identical_write = FALSE,
+  data_dict = NULL
 ) {
   check_board(board, "pin_write", "pin")
   dots <- list2(...)
@@ -129,6 +144,9 @@ pin_write <- function(
     }
   }
   check_metadata(metadata)
+  # Only data frames discover a sidecar. A supplied `data_dict` always applies.
+  directory <- if (missing(data_dict) && is.data.frame(x)) getwd()
+  metadata <- data_dict_metadata(metadata, data_dict, directory)
   check_character(tags, allow_null = TRUE)
   check_character(urls, allow_null = TRUE)
   if (!is_string(name)) {
@@ -164,7 +182,8 @@ pin_write <- function(
     if (identical(old_hash, meta$pin_hash)) {
       pins_inform(c(
         "!" = "The hash of pin {.val {name}} has not changed.",
-        "*" = "Your pin will not be stored."
+        "*" = "Your pin will not be stored.",
+        "i" = "The hash covers pin contents. Use {.code force_identical_write = TRUE} to store metadata-only changes."
       ))
       return(invisible(name))
     }

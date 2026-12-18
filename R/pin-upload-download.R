@@ -37,7 +37,8 @@ pin_upload <- function(
   description = NULL,
   metadata = NULL,
   tags = NULL,
-  urls = NULL
+  urls = NULL,
+  data_dict = NULL
 ) {
   check_board(board, "pin_upload", "pin")
   dots <- list2(...)
@@ -65,6 +66,9 @@ pin_upload <- function(
   check_metadata(metadata)
   check_character(tags, allow_null = TRUE)
   check_character(urls, allow_null = TRUE)
+
+  directory <- if (missing(data_dict)) data_dict_directory(paths)
+  metadata <- data_dict_metadata(metadata, data_dict, directory)
 
   # Expand any directories
   is_dir <- fs::is_dir(paths)
