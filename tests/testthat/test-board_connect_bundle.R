@@ -300,25 +300,24 @@ test_that("the page copy describes pins, not only data", {
   expect_false(grepl("Data and metadata", html, fixed = TRUE))
 })
 
-test_that("the version always renders and the hash renders only when present", {
+test_that("the facts show format, last updated, then the hash when present", {
   board <- preview_board()
   facts <- function(metadata) {
     html <- paste(rsc_bundle_preview_index(board, "x", NULL, metadata), collapse = "\n")
     regmatches(html, regexec('(?s)<dl class="facts">(.*?)</dl>', html, perl = TRUE))[[1L]][[2L]]
   }
+  rows <- function(facts) regmatches(facts, gregexpr("<dt>[^<]*</dt>", facts))[[1L]]
   base <- list(file = "x", type = "file", created = "20211111T113956Z")
 
   with_hash <- facts(c(base, list(pin_hash = "77fee172a9275a62")))
-  expect_match(with_hash, "<div><dt>Version</dt><dd>20211111T113956Z-77fee</dd></div>", fixed = TRUE)
+  expect_equal(rows(with_hash), c("<dt>Format</dt>", "<dt>Last updated</dt>", "<dt>Content hash</dt>"))
   expect_match(with_hash, "<div><dt>Content hash</dt><dd>77fee172a9275a62</dd></div>", fixed = TRUE)
+  expect_false(grepl("Version", with_hash, fixed = TRUE))
 
   for (hash in list(NULL, "")) {
     without_hash <- facts(c(base, list(pin_hash = hash)))
-    expect_match(without_hash, "<div><dt>Version</dt><dd>20211111T113956Z</dd></div>", fixed = TRUE)
-    expect_false(grepl("Content hash", without_hash, fixed = TRUE))
+    expect_equal(rows(without_hash), c("<dt>Format</dt>", "<dt>Last updated</dt>"))
     expect_false(grepl("NULL", without_hash, fixed = TRUE))
     expect_false(grepl("<dd></dd>", without_hash, fixed = TRUE))
   }
-
-  expect_match(facts(list(file = "x", type = "file")), "<div><dt>Version</dt><dd>unknown</dd></div>", fixed = TRUE)
 })

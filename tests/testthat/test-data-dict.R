@@ -303,6 +303,7 @@ test_that("pin_upload discovers dictionaries from the supplied paths", {
 # non-data-frame pins ------------------------------------------------------
 
 opt_out <- "To publish without a data dictionary, use `data_dict = NULL`."
+metadata_hint <- "Remove `metadata$data_dict` or fix its YAML."
 
 test_that("pin_write ignores a working-directory sidecar for other objects", {
   local_mocked_bindings(
@@ -359,27 +360,76 @@ test_that("an explicit path attaches a dictionary to any object", {
   expect_error(pin_write(board, list(id = 1), "bad", data_dict = "bad.yaml"), "table mappings")
 })
 
-test_that("every invalid dictionary error says how to opt out", {
+test_that("each invalid dictionary error gives the hint for its source", {
+  directory <- withr::local_tempdir()
+  write_yaml_file <- function(name, text) {
+    path <- file.path(directory, name)
+    writeBin(charToRaw(text), path)
+    path
+  }
+  source <- "tables: [{name: data, source: {parquet: x}}]"
+  not_utf8 <- file.path(directory, "not-utf8.yaml")
+  writeBin(c(charToRaw(dictionary), as.raw(0xff)), not_utf8)
+  from_file <- list(
+    wrong_type_false = FALSE,
+    wrong_type_true = TRUE,
+    missing = file.path(directory, "missing.yaml"),
+    not_utf8 = not_utf8,
+    broken = write_yaml_file("broken.yaml", "[broken"),
+    no_tables = write_yaml_file("empty.yaml", "tables: []"),
+    source = write_yaml_file("source.yaml", source)
+  )
+  for (case in names(from_file)) {
+    message <- tryCatch(
+      conditionMessage(data_dict_metadata(NULL, from_file[[case]], NULL)),
+      error = conditionMessage
+    )
+    expect_match(message, opt_out, fixed = TRUE, info = case)
+    expect_false(grepl("metadata$data_dict", message, fixed = TRUE), info = case)
+    expect_false(grepl("The YAML came from", message, fixed = TRUE), info = case)
+  }
+
+  from_metadata <- list(
+    not_text = 1,
+    broken = "[broken",
+    no_tables = "tables: [oops]",
+    source = source
+  )
+  for (case in names(from_metadata)) {
+    message <- tryCatch(
+      conditionMessage(data_dict_metadata(list(data_dict = from_metadata[[case]]), NULL, NULL)),
+      error = conditionMessage
+    )
+    expect_match(message, metadata_hint, fixed = TRUE, info = case)
+    expect_false(grepl("data_dict = NULL", message, fixed = TRUE), info = case)
+    expect_false(grepl("The YAML came from", message, fixed = TRUE), info = case)
+  }
+
+  conflict <- tryCatch(
+    data_dict_metadata(list(data_dict = dictionary), TRUE, NULL),
+    error = conditionMessage
+  )
+  expect_match(conflict, "not both", fixed = TRUE)
+  expect_false(grepl("data_dict = NULL", conflict, fixed = TRUE))
+  expect_false(grepl("Remove", conflict, fixed = TRUE))
+
   expect_error(
     pin_write(board_temp(), list(id = 1), "bad", data_dict = "missing.yaml"),
     opt_out, fixed = TRUE
   )
-  invalid <- list(
-    list(NULL, FALSE),
-    list(NULL, TRUE),
-    list(list(data_dict = 1), NULL),
-    list(list(data_dict = "tables: [oops]"), NULL),
-    list(list(data_dict = "[broken"), NULL),
-    list(list(data_dict = 'tables: [{name: data, source: {parquet: x}}]'), NULL),
-    list(NULL, file.path(withr::local_tempdir(), "missing.yaml"))
+})
+
+test_that("an invalid discovered sidecar is named in the error", {
+  withr::local_dir(withr::local_tempdir())
+  writeLines("tables: [oops]", "data-dict.yaml")
+  sidecar <- fs::path_expand(file.path(getwd(), "data-dict.yaml"))
+  error <- tryCatch(
+    pin_write(board_temp(), data.frame(id = 1), "frame", type = "csv"),
+    error = identity
   )
-  for (case in invalid) {
-    error <- tryCatch(data_dict_metadata(case[[1L]], case[[2L]], NULL), error = identity)
-    expect_s3_class(error, "error")
-    expect_match(conditionMessage(error), opt_out, fixed = TRUE)
-  }
-  not_utf8 <- withr::local_tempfile(fileext = ".yaml")
-  writeBin(c(charToRaw(dictionary), as.raw(0xff)), not_utf8)
-  error <- tryCatch(data_dict_metadata(NULL, not_utf8, NULL), error = identity)
+  expect_match(conditionMessage(error), "table mappings", fixed = TRUE)
+  expect_match(conditionMessage(error), "The YAML came from", fixed = TRUE)
+  expect_match(conditionMessage(error), sidecar, fixed = TRUE)
   expect_match(conditionMessage(error), opt_out, fixed = TRUE)
+  expect_identical(conditionCall(error)[[1]], quote(pin_write))
 })

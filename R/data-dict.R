@@ -14,22 +14,29 @@ data_dict_run <- function(args) {
 }
 
 # Every abort for an invalid dictionary goes through here, so that each one
-# tells the user how to publish without a dictionary.
-data_dict_abort <- function(message, ..., call, .envir = parent.frame()) {
-  cli::cli_abort(
-    c(message, "i" = "To publish without a data dictionary, use {.code data_dict = NULL}."),
-    ..., call = call, .envir = .envir
-  )
+# ends with a hint that fits where the dictionary came from.
+data_dict_abort <- function(message, hint, ..., call, .envir = parent.frame()) {
+  cli::cli_abort(c(message, "i" = hint), ..., call = call, .envir = .envir)
 }
 
-data_dict_parse <- function(text, call = caller_env()) {
+data_dict_hint_file <- "To publish without a data dictionary, use {.code data_dict = NULL}."
+data_dict_hint_metadata <- "Remove {.code metadata$data_dict} or fix its YAML."
+
+# `file` names a discovered sidecar, so that the user can find the bad YAML.
+data_dict_parse <- function(text, call = caller_env(), hint = NULL, file = NULL) {
+  fail <- function(message, ..., .envir = parent.frame()) {
+    if (!is.null(file)) {
+      message <- c(message, "i" = "The YAML came from {.file {file}}.")
+    }
+    data_dict_abort(message, hint, ..., call = call, .envir = .envir)
+  }
   if (!is_string(text)) {
-    data_dict_abort("metadata$data_dict must contain YAML text.", call = call)
+    fail("metadata$data_dict must contain YAML text.")
   }
   document <- tryCatch(
     yaml::yaml.load(text, eval.expr = FALSE, handlers = list(seq = as.list)),
-    error = function(error) data_dict_abort(
-      "Invalid data dictionary YAML: {conditionMessage(error)}", parent = error, call = call
+    error = function(error) fail(
+      "Invalid data dictionary YAML: {conditionMessage(error)}", parent = error
     )
   )
   tables <- if (is.list(document)) document[["tables"]] else NULL
@@ -38,12 +45,12 @@ data_dict_parse <- function(text, call = caller_env()) {
       !all(vapply(tables, function(table) {
         is.list(table) && !is.null(names(table))
       }, logical(1)))) {
-    data_dict_abort("A data dictionary must contain a list of table mappings.", call = call)
+    fail("A data dictionary must contain a list of table mappings.")
   }
   if (any(vapply(tables, function(table) {
     "source" %in% names(table)
   }, logical(1)))) {
-    data_dict_abort("Pin data dictionaries must omit table source fields.", call = call)
+    fail("Pin data dictionaries must omit table source fields.")
   }
   document
 }
@@ -65,10 +72,12 @@ data_dict_directory <- function(paths) {
 
 data_dict_metadata <- function(metadata, data_dict, directory = NULL, call = caller_env()) {
   dictionary <- metadata[["data_dict"]]
+  discovered <- NULL
   if (is.null(data_dict) && is.null(dictionary) && !is.null(directory)) {
     candidate <- fs::path(directory, "data-dict.yaml")
     if (fs::is_file(candidate)) {
       data_dict <- candidate
+      discovered <- fs::path_expand(candidate)
     }
   }
   if (is.null(data_dict) && is.null(dictionary)) {
@@ -82,25 +91,32 @@ data_dict_metadata <- function(metadata, data_dict, directory = NULL, call = cal
     if (!fs::is_file(path)) {
       data_dict_abort(
         "Data dictionary file {.file {path}} does not exist or is not a file.",
-        call = call
+        data_dict_hint_file, call = call
       )
     }
     text <- tryCatch(
       rawToChar(readBin(path, "raw", n = fs::file_size(path))),
       error = function(error) data_dict_abort(
         "Could not read data dictionary file {.file {path}}: {conditionMessage(error)}",
-        parent = error, call = call
+        data_dict_hint_file, parent = error, call = call
       )
     )
     if (!validUTF8(text)) {
-      data_dict_abort("Data dictionary file {.file {path}} must contain valid UTF-8.", call = call)
+      data_dict_abort(
+        "Data dictionary file {.file {path}} must contain valid UTF-8.",
+        data_dict_hint_file, call = call
+      )
     }
     Encoding(text) <- "UTF-8"
     metadata[["data_dict"]] <- text
   } else if (!is.null(data_dict)) {
-    data_dict_abort("data_dict must be NULL or a YAML file path.", call = call)
+    data_dict_abort("data_dict must be NULL or a YAML file path.", data_dict_hint_file, call = call)
   }
-  data_dict_parse(metadata[["data_dict"]], call = call)
+  data_dict_parse(
+    metadata[["data_dict"]], call = call,
+    hint = if (is.null(data_dict)) data_dict_hint_metadata else data_dict_hint_file,
+    file = discovered
+  )
   metadata
 }
 

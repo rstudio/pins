@@ -111,6 +111,7 @@ rsc_bundle_preview_index <- function(
   pin_name <- paste0(owner, "/", name$name)
   urls <- metadata[["urls"]]
   urls <- urls[grepl("^https?://", urls)]
+  hash <- non_empty_string(metadata$pin_hash)
   data <- list(
     pin_files = lapply(metadata[["file"]], function(file) {
       list(name = file, url = utils::URLencode(file, reserved = TRUE))
@@ -134,8 +135,7 @@ rsc_bundle_preview_index <- function(
         format(parse_8601_compact(metadata$created), tz = "UTC")
       },
       format = paste(metadata$type, collapse = ", "),
-      version = rsc_bundle_preview_version(metadata),
-      hash = non_empty_string(metadata$pin_hash),
+      hash = hash,
       description = non_empty_string(metadata$description)
     ),
     board_deparse = paste0(expr_deparse(board_deparse(board)), collapse = "\n")
@@ -143,19 +143,6 @@ rsc_bundle_preview_index <- function(
 
   template <- readLines(fs::path_package("pins", "preview", "index.html"))
   whisker::whisker.render(template, data)
-}
-
-# The Connect bundle id does not exist until after upload, so show the
-# version name that pins computes from the metadata.
-rsc_bundle_preview_version <- function(metadata) {
-  if (is.null(metadata$created)) {
-    return("unknown")
-  }
-  if (is.null(non_empty_string(metadata$pin_hash))) {
-    metadata$created
-  } else {
-    version_name(metadata)
-  }
 }
 
 # The template renders nothing for NULL, so map missing values to NULL.

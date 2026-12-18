@@ -28,7 +28,6 @@
             <p class="description">Some simple data to test with</p>
             <dl class="facts">
               <div><dt>Format</dt><dd>rds</dd></div>
-              <div><dt>Version</dt><dd>20211111T113956Z-77fee</dd></div>
               <div><dt>Last updated</dt><dd>2021-11-11 11:39:56 UTC</dd></div>
               <div><dt>Content hash</dt><dd>77fee172a9275a62</dd></div>
             </dl>
