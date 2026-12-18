@@ -6,7 +6,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <script src="theme.js"></script>
-        <title>TEST/test · Data pin</title>
+        <title>TEST/test · Posit Connect Pin</title>
         <link rel="stylesheet" href="pagedtable-1.1/pagedtable.css">
         <script src="pagedtable-1.1/pagedtable.js" defer></script>
         <link rel="stylesheet" href="highlight.js-9.15.9/qtcreator_light.css">
@@ -28,6 +28,7 @@
             <p class="description">Some simple data to test with</p>
             <dl class="facts">
               <div><dt>Format</dt><dd>rds</dd></div>
+              <div><dt>Version</dt><dd>20211111T113956Z-77fee</dd></div>
               <div><dt>Last updated</dt><dd>2021-11-11 11:39:56 UTC</dd></div>
               <div><dt>Content hash</dt><dd>77fee172a9275a62</dd></div>
             </dl>
@@ -47,8 +48,8 @@
                     </div>
                   </div>
                 </section>
-                <section class="card" aria-labelledby="use-data">
-                  <div class="card-head"><div><h2 id="use-data">Use this data</h2><p>Connect with your account, then read the pin.</p></div></div>
+                <section class="card" aria-labelledby="use-pin">
+                  <div class="card-head"><div><h2 id="use-pin">Use this pin</h2><p>Connect with your account, then read the pin.</p></div></div>
                   <div class="code-block">
                     <div class="code-label"><h3>R</h3><button class="copy" type="button" data-copy-code="pin-r" data-copy-name="R" hidden><span data-copy-label>Copy</span><span class="visually-hidden">&nbsp;R code</span></button><span class="visually-hidden" role="status" aria-live="polite"></span></div>
                     <pre class="pin-code"><code id="pin-r" class="r">library(pins)
@@ -94,7 +95,7 @@
               </div>
             </section>
           </section>
-          <p class="footer">Published with pins for R · Data and metadata stay together in this pin.</p>
+          <p class="footer">Published with pins for R · Files and metadata stay together in this pin.</p>
         </main>
       </body>
     </html>

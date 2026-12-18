@@ -299,3 +299,87 @@ test_that("pin_upload discovers dictionaries from the supplied paths", {
   expect_setequal(basename(pin_download(board, "directory")),
     c("data-dict.yaml", "first.txt", "second.txt", "third.txt"))
 })
+
+# non-data-frame pins ------------------------------------------------------
+
+opt_out <- "To publish without a data dictionary, use `data_dict = NULL`."
+
+test_that("pin_write ignores a working-directory sidecar for other objects", {
+  local_mocked_bindings(
+    data_dict_check_cli = function() stop("Unexpected CLI lookup"),
+    data_dict_run = function(args) stop("Unexpected CLI run")
+  )
+  withr::local_dir(withr::local_tempdir())
+  writeBin(charToRaw(dictionary), "data-dict.yaml")
+  board <- board_temp()
+  pin_write(board, lm(mpg ~ wt, mtcars), "model")
+  pin_write(board, list(a = 1), "list")
+  pin_write(board, 1:3, "vector")
+  for (name in c("model", "list", "vector")) {
+    meta <- pin_meta(board, name)
+    expect_null(meta$user[["data_dict"]], info = name)
+    html <- paste(rsc_bundle_preview_index(preview_board(), name, NULL, meta), collapse = "\n")
+    expect_false(grepl("data-pin-view=\"dictionary\"", html, fixed = TRUE), info = name)
+    expect_false(grepl("dictionary.html", html, fixed = TRUE), info = name)
+  }
+})
+
+test_that("an invalid working-directory sidecar does not affect other objects", {
+  withr::local_dir(withr::local_tempdir())
+  writeLines("tables: [oops]", "data-dict.yaml")
+  board <- board_temp()
+  expect_no_error(pin_write(board, list(a = 1), "list"))
+  expect_no_error(pin_write(board, lm(mpg ~ wt, mtcars), "model"))
+  expect_null(pin_meta(board, "list")$user[["data_dict"]])
+  expect_error(pin_write(board, data.frame(id = 1), "frame", type = "csv"), "table mappings")
+})
+
+test_that("a data frame still discovers the sidecar", {
+  withr::local_dir(withr::local_tempdir())
+  writeBin(charToRaw(dictionary), "data-dict.yaml")
+  board <- board_temp()
+  pin_write(board, data.frame(id = 1:2), "frame", type = "csv")
+  expect_equal(pin_meta(board, "frame")$user[["data_dict"]], sub("\n$", "", dictionary))
+})
+
+test_that("an explicit path attaches a dictionary to any object", {
+  withr::local_dir(withr::local_tempdir())
+  authored <- paste0(dictionary, "# override")
+  writeBin(charToRaw(authored), "authored.yaml")
+  board <- board_temp()
+  pin_write(board, list(id = 1), "list", data_dict = "authored.yaml")
+  pin_write(board, lm(mpg ~ wt, mtcars), "model", data_dict = "authored.yaml")
+  expect_equal(pin_meta(board, "list")$user[["data_dict"]], authored)
+  expect_equal(pin_meta(board, "model")$user[["data_dict"]], authored)
+  expect_error(
+    pin_write(board, list(id = 1), "bad", data_dict = "missing.yaml"),
+    "does not exist"
+  )
+  writeLines("tables: [oops]", "bad.yaml")
+  expect_error(pin_write(board, list(id = 1), "bad", data_dict = "bad.yaml"), "table mappings")
+})
+
+test_that("every invalid dictionary error says how to opt out", {
+  expect_error(
+    pin_write(board_temp(), list(id = 1), "bad", data_dict = "missing.yaml"),
+    opt_out, fixed = TRUE
+  )
+  invalid <- list(
+    list(NULL, FALSE),
+    list(NULL, TRUE),
+    list(list(data_dict = 1), NULL),
+    list(list(data_dict = "tables: [oops]"), NULL),
+    list(list(data_dict = "[broken"), NULL),
+    list(list(data_dict = 'tables: [{name: data, source: {parquet: x}}]'), NULL),
+    list(NULL, file.path(withr::local_tempdir(), "missing.yaml"))
+  )
+  for (case in invalid) {
+    error <- tryCatch(data_dict_metadata(case[[1L]], case[[2L]], NULL), error = identity)
+    expect_s3_class(error, "error")
+    expect_match(conditionMessage(error), opt_out, fixed = TRUE)
+  }
+  not_utf8 <- withr::local_tempfile(fileext = ".yaml")
+  writeBin(c(charToRaw(dictionary), as.raw(0xff)), not_utf8)
+  error <- tryCatch(data_dict_metadata(NULL, not_utf8, NULL), error = identity)
+  expect_match(conditionMessage(error), opt_out, fixed = TRUE)
+})

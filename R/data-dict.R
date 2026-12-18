@@ -13,13 +13,22 @@ data_dict_run <- function(args) {
   datadict::dd_run(args, timeout = 300)
 }
 
+# Every abort for an invalid dictionary goes through here, so that each one
+# tells the user how to publish without a dictionary.
+data_dict_abort <- function(message, ..., call, .envir = parent.frame()) {
+  cli::cli_abort(
+    c(message, "i" = "To publish without a data dictionary, use {.code data_dict = NULL}."),
+    ..., call = call, .envir = .envir
+  )
+}
+
 data_dict_parse <- function(text, call = caller_env()) {
   if (!is_string(text)) {
-    cli::cli_abort("metadata$data_dict must contain YAML text.", call = call)
+    data_dict_abort("metadata$data_dict must contain YAML text.", call = call)
   }
   document <- tryCatch(
     yaml::yaml.load(text, eval.expr = FALSE, handlers = list(seq = as.list)),
-    error = function(error) cli::cli_abort(
+    error = function(error) data_dict_abort(
       "Invalid data dictionary YAML: {conditionMessage(error)}", parent = error, call = call
     )
   )
@@ -29,12 +38,12 @@ data_dict_parse <- function(text, call = caller_env()) {
       !all(vapply(tables, function(table) {
         is.list(table) && !is.null(names(table))
       }, logical(1)))) {
-    cli::cli_abort("A data dictionary must contain a list of table mappings.", call = call)
+    data_dict_abort("A data dictionary must contain a list of table mappings.", call = call)
   }
   if (any(vapply(tables, function(table) {
     "source" %in% names(table)
   }, logical(1)))) {
-    cli::cli_abort("Pin data dictionaries must omit table source fields.", call = call)
+    data_dict_abort("Pin data dictionaries must omit table source fields.", call = call)
   }
   document
 }
@@ -71,25 +80,25 @@ data_dict_metadata <- function(metadata, data_dict, directory = NULL, call = cal
   if (is_string(data_dict)) {
     path <- fs::path_expand(data_dict)
     if (!fs::is_file(path)) {
-      cli::cli_abort(
+      data_dict_abort(
         "Data dictionary file {.file {path}} does not exist or is not a file.",
         call = call
       )
     }
     text <- tryCatch(
       rawToChar(readBin(path, "raw", n = fs::file_size(path))),
-      error = function(error) cli::cli_abort(
+      error = function(error) data_dict_abort(
         "Could not read data dictionary file {.file {path}}: {conditionMessage(error)}",
         parent = error, call = call
       )
     )
     if (!validUTF8(text)) {
-      cli::cli_abort("Data dictionary file {.file {path}} must contain valid UTF-8.", call = call)
+      data_dict_abort("Data dictionary file {.file {path}} must contain valid UTF-8.", call = call)
     }
     Encoding(text) <- "UTF-8"
     metadata[["data_dict"]] <- text
   } else if (!is.null(data_dict)) {
-    cli::cli_abort("data_dict must be NULL or a YAML file path.", call = call)
+    data_dict_abort("data_dict must be NULL or a YAML file path.", call = call)
   }
   data_dict_parse(metadata[["data_dict"]], call = call)
   metadata

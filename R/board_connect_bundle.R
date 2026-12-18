@@ -122,7 +122,8 @@ rsc_bundle_preview_index <- function(
     has_dictionary = !is.null(metadata[["user"]][["data_dict"]]),
     urls = lapply(urls, function(url) list(url = url)),
     has_urls = length(urls) > 0L,
-    show_python = !all(metadata$type %in% c("rds", "qs2")),
+    # Python cannot read these R-only formats.
+    show_python = !any(metadata$type %in% c("rds", "qs", "qs2")),
     read_method = if (identical(metadata$type, "file")) "pin_download" else "pin_read",
     pin_name = pin_name,
     pin_name_literal = as.character(jsonlite::toJSON(pin_name, auto_unbox = TRUE)),
@@ -133,14 +134,33 @@ rsc_bundle_preview_index <- function(
         format(parse_8601_compact(metadata$created), tz = "UTC")
       },
       format = paste(metadata$type, collapse = ", "),
-      hash = metadata$pin_hash,
-      description = metadata$description
+      version = rsc_bundle_preview_version(metadata),
+      hash = non_empty_string(metadata$pin_hash),
+      description = non_empty_string(metadata$description)
     ),
     board_deparse = paste0(expr_deparse(board_deparse(board)), collapse = "\n")
   )
 
   template <- readLines(fs::path_package("pins", "preview", "index.html"))
   whisker::whisker.render(template, data)
+}
+
+# The Connect bundle id does not exist until after upload, so show the
+# version name that pins computes from the metadata.
+rsc_bundle_preview_version <- function(metadata) {
+  if (is.null(metadata$created)) {
+    return("unknown")
+  }
+  if (is.null(non_empty_string(metadata$pin_hash))) {
+    metadata$created
+  } else {
+    version_name(metadata)
+  }
+}
+
+# The template renders nothing for NULL, so map missing values to NULL.
+non_empty_string <- function(x) {
+  if (is_string(x) && nzchar(x)) x
 }
 
 rsc_bundle_preview_data <- function(df, preview = TRUE, n = 100) {

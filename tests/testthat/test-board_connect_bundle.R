@@ -114,7 +114,7 @@ test_that("the preview keeps pin information and escapes content", {
   expect_match(html, "Sample pin", fixed = TRUE)
   expect_match(html, "<h2>Preview</h2>", fixed = TRUE)
   expect_match(html, '<span class="brand-name">Posit Connect Pin</span>', fixed = TRUE)
-  expect_equal(lengths(regmatches(html, gregexpr("Data pin", html, fixed = TRUE))), 1L)
+  expect_match(html, "<title>TEST/data · Posit Connect Pin</title>", fixed = TRUE)
   expect_stylesheet_urls_resolve(output)
   for (removed in preview_removed_text) {
     expect_false(grepl(removed, html, fixed = TRUE), info = removed)
@@ -197,4 +197,128 @@ test_that("failed asset copies stop preview creation", {
   expect_error(rsc_bundle_preview_create(board, "data", NULL,
     list(file = "data.csv", type = "csv"), output, FALSE), "Could not copy")
   expect_false(file.exists(file.path(output, "index.html")))
+})
+
+
+# pins that are not tables -------------------------------------------------
+
+test_that("pins that are not tables render files and usage without a preview", {
+  tmp <- withr::local_tempdir()
+  pkl <- file.path(tmp, "model.pkl")
+  writeBin(as.raw(c(0x80, 0x04, 0x95, 0x00)), pkl)
+  gz <- file.path(tmp, "table.csv.gz")
+  con <- gzfile(gz, "wb")
+  writeLines("a,b", con)
+  close(con)
+  one <- file.path(tmp, "one.txt")
+  two <- file.path(tmp, "two.bin")
+  three <- file.path(tmp, "three.csv")
+  writeLines("1", one)
+  writeBin(as.raw(0:3), two)
+  writeLines("a,b\n1,2", three)
+
+  cases <- list(
+    lm = list(html = preview_html_write(lm(mpg ~ wt, mtcars)), files = "thing.rds", method = "pin_read"),
+    rds_list = list(html = preview_html_write(list(a = 1, b = "x"), type = "rds"), files = "thing.rds", method = "pin_read"),
+    numeric = list(html = preview_html_write(c(1.5, 2.5)), files = "thing.rds", method = "pin_read"),
+    json = list(html = preview_html_write(list(a = 1, b = "x")), files = "thing.json", method = "pin_read"),
+    pickle = list(html = preview_html_upload(pkl), files = "model.pkl", method = "pin_download"),
+    gz = list(html = preview_html_upload(gz), files = "table.csv.gz", method = "pin_download"),
+    multi = list(html = preview_html_upload(c(one, two, three)), files = c("one.txt", "two.bin", "three.csv"), method = "pin_download"),
+    csv_upload = list(html = preview_html_upload(three), files = "three.csv", method = "pin_download")
+  )
+  for (case in names(cases)) {
+    html <- cases[[case]]$html
+    expect_false(grepl("<h2>Preview</h2>", html, fixed = TRUE), info = case)
+    expect_false(grepl("data-pagedtable", html, fixed = TRUE), info = case)
+    expect_false(grepl("table-wrap", html, fixed = TRUE), info = case)
+    expect_match(html, '<h2 id="use-pin">Use this pin</h2>', fixed = TRUE, info = case)
+    expect_match(
+      html, sprintf('%s(board, &quot;TEST/thing&quot;)', cases[[case]]$method),
+      fixed = TRUE, info = case
+    )
+    for (file in cases[[case]]$files) {
+      expect_match(html, sprintf('<a class="file-link" href="%s" download><span>%s</span>', file, file),
+        fixed = TRUE, info = paste(case, file))
+    }
+    expect_equal(
+      lengths(regmatches(html, gregexpr('class="file-link"', html, fixed = TRUE))),
+      length(cases[[case]]$files), info = case
+    )
+  }
+})
+
+test_that("a data frame pin keeps its table preview", {
+  html <- preview_html_write(data.frame(a = 1:2, b = c("x", "y")), type = "csv")
+  expect_match(html, "<h2>Preview</h2>", fixed = TRUE)
+  expect_match(html, '<script data-pagedtable-source type="application/json">', fixed = TRUE)
+  expect_match(html, '"a":1', fixed = TRUE)
+})
+
+test_that("the Python snippet is hidden for formats that Python cannot read", {
+  board <- preview_board()
+  show_python <- function(type) {
+    metadata <- list(file = "x", type = type, created = "20211111T113956Z")
+    grepl("import pins", rsc_bundle_preview_index(board, "x", NULL, metadata), fixed = TRUE)
+  }
+  expect_false(show_python("rds"))
+  expect_false(show_python("qs"))
+  expect_false(show_python("qs2"))
+  expect_false(show_python(c("rds", "csv")))
+  expect_false(show_python(c("csv", "qs")))
+  expect_true(show_python("json"))
+  expect_true(show_python("parquet"))
+  expect_true(show_python("csv"))
+  expect_true(show_python(c("csv", "json")))
+  expect_true(show_python("file"))
+
+  file_html <- paste(rsc_bundle_preview_index(
+    board, "x", NULL, list(file = "x", type = "file", created = "20211111T113956Z")
+  ), collapse = "\n")
+  expect_match(file_html, 'pin_download(board, &quot;TEST/x&quot;)', fixed = TRUE)
+  expect_match(file_html, 'board.pin_download(&quot;TEST/x&quot;)', fixed = TRUE)
+})
+
+test_that("an absent description renders nothing", {
+  for (description in list(NULL, "")) {
+    html <- preview_html_write(list(a = 1), description = description)
+    expect_false(grepl('class="description"', html, fixed = TRUE))
+    expect_false(grepl("NULL", html, fixed = TRUE))
+    expect_false(grepl("None", html, fixed = TRUE))
+  }
+  html <- preview_html_write(list(a = 1), description = "Real text")
+  expect_match(html, '<p class="description">Real text</p>', fixed = TRUE)
+})
+
+test_that("the page copy describes pins, not only data", {
+  html <- preview_html_write(lm(mpg ~ wt, mtcars))
+  expect_match(html, "<title>TEST/thing · Posit Connect Pin</title>", fixed = TRUE)
+  expect_match(html, "Use this pin", fixed = TRUE)
+  expect_match(html, "Files and metadata stay together in this pin.", fixed = TRUE)
+  expect_false(grepl("Use this data", html, fixed = TRUE))
+  expect_false(grepl("Data pin", html, fixed = TRUE))
+  expect_false(grepl("Data and metadata", html, fixed = TRUE))
+})
+
+test_that("the version always renders and the hash renders only when present", {
+  board <- preview_board()
+  facts <- function(metadata) {
+    html <- paste(rsc_bundle_preview_index(board, "x", NULL, metadata), collapse = "\n")
+    regmatches(html, regexec('(?s)<dl class="facts">(.*?)</dl>', html, perl = TRUE))[[1L]][[2L]]
+  }
+  base <- list(file = "x", type = "file", created = "20211111T113956Z")
+
+  with_hash <- facts(c(base, list(pin_hash = "77fee172a9275a62")))
+  expect_match(with_hash, "<div><dt>Version</dt><dd>20211111T113956Z-77fee</dd></div>", fixed = TRUE)
+  expect_match(with_hash, "<div><dt>Content hash</dt><dd>77fee172a9275a62</dd></div>", fixed = TRUE)
+
+  for (hash in list(NULL, "")) {
+    without_hash <- facts(c(base, list(pin_hash = hash)))
+    expect_match(without_hash, "<div><dt>Version</dt><dd>20211111T113956Z</dd></div>", fixed = TRUE)
+    expect_false(grepl("Content hash", without_hash, fixed = TRUE))
+    expect_false(grepl("NULL", without_hash, fixed = TRUE))
+    expect_false(grepl("<dd></dd>", without_hash, fixed = TRUE))
+  }
+
+  expect_match(facts(list(file = "x", type = "file")), "<div><dt>Version</dt><dd>unknown</dd></div>", fixed = TRUE)
 })

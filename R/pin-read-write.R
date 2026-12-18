@@ -89,9 +89,11 @@ pin_read <- function(
 #'   pin contents, not metadata, so set this to `TRUE` to store metadata-only
 #'   changes. Defaults to `FALSE`.
 #' @param data_dict Path to an authored data dictionary YAML file. By default,
-#'   `pin_write()` looks for `data-dict.yaml` in the working directory.
-#'   `pin_upload()` looks in the supplied directory or next to files from a
-#'   single directory. Pass `NULL` explicitly to skip discovery.
+#'   `pin_write()` looks for `data-dict.yaml` in the working directory, but
+#'   only when `x` is a data frame. To attach a dictionary to another object,
+#'   pass its path. `pin_upload()` looks in the supplied directory or next to
+#'   files from a single directory. Pass `NULL` explicitly to skip discovery
+#'   and publish without a dictionary.
 #'   You can also supply YAML text in `metadata[["data_dict"]]`, which takes
 #'   precedence over discovery. The `data_dict` metadata key is reserved for
 #'   dictionary YAML, even when discovery is disabled. Omit table `source`
@@ -142,7 +144,8 @@ pin_write <- function(
     }
   }
   check_metadata(metadata)
-  directory <- if (missing(data_dict)) getwd()
+  # Only data frames discover a sidecar. A supplied `data_dict` always applies.
+  directory <- if (missing(data_dict) && is.data.frame(x)) getwd()
   metadata <- data_dict_metadata(metadata, data_dict, directory)
   check_character(tags, allow_null = TRUE)
   check_character(urls, allow_null = TRUE)

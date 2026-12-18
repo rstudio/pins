@@ -17,3 +17,27 @@ expect_stylesheet_urls_resolve <- function(bundle) {
   }
   expect_gt(file.size(file.path(bundle, "fonts", "OFL.txt")), 0)
 }
+
+preview_board <- function() {
+  structure(
+    list(account = "TEST", url = "https://connect.example.com"),
+    class = c("pins_board_connect", "pins_board")
+  )
+}
+
+# Render the Connect index page for a pin made by pin_write().
+preview_html_write <- function(x, type = guess_type(x), description = NULL) {
+  directory <- withr::local_tempdir(.local_envir = parent.frame())
+  paths <- file.path(directory, paste0("thing.", type))
+  for (i in seq_along(paths)) {
+    object_write(x, paths[i], type = type[i], call = NULL)
+  }
+  metadata <- standard_meta(paths, type, title = "Thing", description = description)
+  paste(rsc_bundle_preview_index(preview_board(), "thing", x, metadata), collapse = "\n")
+}
+
+# Render the Connect index page for a pin made by pin_upload().
+preview_html_upload <- function(paths) {
+  metadata <- standard_meta(paths, "file", title = "Thing")
+  paste(rsc_bundle_preview_index(preview_board(), "thing", NULL, metadata), collapse = "\n")
+}

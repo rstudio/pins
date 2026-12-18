@@ -54,9 +54,11 @@ discoverability on shared boards.}
 link to a wiki or other documentation.}
 
 \item{data_dict}{Path to an authored data dictionary YAML file. By default,
-\code{pin_write()} looks for \code{data-dict.yaml} in the working directory.
-\code{pin_upload()} looks in the supplied directory or next to files from a
-single directory. Pass \code{NULL} explicitly to skip discovery.
+\code{pin_write()} looks for \code{data-dict.yaml} in the working directory, but
+only when \code{x} is a data frame. To attach a dictionary to another object,
+pass its path. \code{pin_upload()} looks in the supplied directory or next to
+files from a single directory. Pass \code{NULL} explicitly to skip discovery
+and publish without a dictionary.
 You can also supply YAML text in \code{metadata[["data_dict"]]}, which takes
 precedence over discovery. The \code{data_dict} metadata key is reserved for
 dictionary YAML, even when discovery is disabled. Omit table \code{source}
