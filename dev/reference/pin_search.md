@@ -42,33 +42,33 @@ board <- board_temp()
 
 board |> pin_write(1:5, "x", title = "Some numbers")
 #> Guessing `type = 'rds'`
-#> Creating new version '20261211T175749Z-53bb9'
+#> Creating new version '20261218T213701Z-53bb9'
 #> Writing to pin 'x'
 board |> pin_write(letters[c(1, 5, 10, 15, 21)], "y", title = "My favourite letters")
 #> Guessing `type = 'rds'`
-#> Creating new version '20261211T175749Z-980f8'
+#> Creating new version '20261218T213701Z-980f8'
 #> Writing to pin 'y'
 board |> pin_write(runif(20), "z", title = "Random numbers")
 #> Guessing `type = 'rds'`
-#> Creating new version '20261211T175749Z-68808'
+#> Creating new version '20261218T213701Z-68808'
 #> Writing to pin 'z'
 
 board |> pin_search()
 #> # A tibble: 3 × 6
 #>   name  type  title            created             file_size meta      
 #>   <chr> <chr> <chr>            <dttm>              <fs::byt> <list>    
-#> 1 x     rds   Some numbers     2026-12-11 17:57:49        50 <pins_met>
-#> 2 y     rds   My favourite le… 2026-12-11 17:57:49        58 <pins_met>
-#> 3 z     rds   Random numbers   2026-12-11 17:57:49       166 <pins_met>
+#> 1 x     rds   Some numbers     2026-12-18 21:37:01        50 <pins_met>
+#> 2 y     rds   My favourite le… 2026-12-18 21:37:01        58 <pins_met>
+#> 3 z     rds   Random numbers   2026-12-18 21:37:01       166 <pins_met>
 board |> pin_search("number")
 #> # A tibble: 2 × 6
 #>   name  type  title          created               file_size meta      
 #>   <chr> <chr> <chr>          <dttm>              <fs::bytes> <list>    
-#> 1 x     rds   Some numbers   2026-12-11 17:57:49          50 <pins_met>
-#> 2 z     rds   Random numbers 2026-12-11 17:57:49         166 <pins_met>
+#> 1 x     rds   Some numbers   2026-12-18 21:37:01          50 <pins_met>
+#> 2 z     rds   Random numbers 2026-12-18 21:37:01         166 <pins_met>
 board |> pin_search("letters")
 #> # A tibble: 1 × 6
 #>   name  type  title            created             file_size meta      
 #>   <chr> <chr> <chr>            <dttm>              <fs::byt> <list>    
-#> 1 y     rds   My favourite le… 2026-12-11 17:57:49        58 <pins_met>
+#> 1 y     rds   My favourite le… 2026-12-18 21:37:01        58 <pins_met>
 ```

@@ -80,7 +80,8 @@ attempt to modify this file.</p>
 <span>  description <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  metadata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  tags <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  urls <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  urls <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  data_dict <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -141,6 +142,22 @@ discoverability on shared boards.</p></dd>
 <dd><p>A character vector of URLs for more info on the pin, such as a
 link to a wiki or other documentation.</p></dd>
 
+
+<dt id="arg-data-dict">data_dict<a class="anchor" aria-label="anchor" href="#arg-data-dict"></a></dt>
+<dd><p>Path to an authored data dictionary YAML file. By default,
+<code><a href="pin_read.html">pin_write()</a></code> looks for <code>data-dict.yaml</code> in the working directory, but
+only when <code>x</code> is a data frame. To attach a dictionary to another object,
+pass its path. <code>pin_upload()</code> looks in the supplied directory or next to
+files from a single directory. Pass <code>NULL</code> explicitly to skip discovery
+and publish without a dictionary.
+You can also supply YAML text in <code>metadata[["data_dict"]]</code>, which takes
+precedence over discovery. The <code>data_dict</code> metadata key is reserved for
+dictionary YAML, even when discovery is disabled. Omit table <code>source</code>
+fields in the YAML.
+On Connect, the dictionary appears in a tab on the preview page. Rendering
+requires version <code>0.0.3</code> of the <code>data-dict</code> CLI. Install the CLI with
+<code>datadict::dd_install(version = "0.0.3")</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -154,10 +171,10 @@ link to a wiki or other documentation.</p></dd>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">board</span> <span class="op">|&gt;</span> <span class="fu">pin_upload</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"CITATION"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Guessing `name = 'CITATION'`</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Creating new version '20261211T175745Z-e599a'</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Creating new version '20261218T213658Z-e599a'</span>
 <span class="r-in"><span><span class="va">path</span> <span class="op">&lt;-</span> <span class="va">board</span> <span class="op">|&gt;</span> <span class="fu">pin_download</span><span class="op">(</span><span class="st">"CITATION"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">path</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/Rtmpm4nMGI/pins-1cbc6d6f91de/CITATION/20261211T175745Z-e599a/CITATION"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmplYiviS/pins-19422c6e840a/CITATION/20261218T213658Z-e599a/CITATION"</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="va">path</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "bibentry(\"Manual\","                                                         </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [2] "         title = \"R: A Language and Environment for Statistical Computing\","</span>

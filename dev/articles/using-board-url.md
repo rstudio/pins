@@ -56,7 +56,7 @@ Let’s make the `mtcars` dataset available as a JSON file:
 
 board |> pin_write(mtcars, type = "json")
 #> Using `name = 'mtcars'`
-#> Creating new version '20261211T175809Z-c2702'
+#> Creating new version '20261218T213725Z-c2702'
 #> Writing to pin 'mtcars'
 ```
 
@@ -70,7 +70,7 @@ mtcars_metric <- mtcars
 mtcars_metric$lper100km <- 235.215 / mtcars$mpg
 
 board |> pin_write(mtcars_metric, name = "mtcars", type = "json")
-#> Creating new version '20261211T175811Z-8416c'
+#> Creating new version '20261218T213727Z-8416c'
 #> Writing to pin 'mtcars'
 ```
 
@@ -86,8 +86,8 @@ board |> pin_versions("mtcars")
 #> # A tibble: 2 × 3
 #>   version                created             hash 
 #>   <chr>                  <dttm>              <chr>
-#> 1 20261211T175809Z-c2702 2026-12-11 17:58:09 c2702
-#> 2 20261211T175811Z-8416c 2026-12-11 17:58:11 8416c
+#> 1 20261218T213725Z-c2702 2026-12-18 21:37:25 c2702
+#> 2 20261218T213727Z-8416c 2026-12-18 21:37:27 8416c
 ```
 
 Because a
@@ -127,8 +127,8 @@ version of each pin:
 
 ``` yaml
 mtcars:
-- mtcars/20261211T175809Z-c2702/
-- mtcars/20261211T175811Z-8416c/
+- mtcars/20261218T213725Z-c2702/
+- mtcars/20261218T213727Z-8416c/
 ```
 
 At this point, we would publish the folder containing the board as a
@@ -163,8 +163,8 @@ versions
 #> # A tibble: 2 × 3
 #>   version                created             hash 
 #>   <chr>                  <dttm>              <chr>
-#> 1 20261211T175809Z-c2702 2026-12-11 17:58:09 c2702
-#> 2 20261211T175811Z-8416c 2026-12-11 17:58:11 8416c
+#> 1 20261218T213725Z-c2702 2026-12-18 21:37:25 c2702
+#> 2 20261218T213727Z-8416c 2026-12-18 21:37:27 8416c
 ```
 
 We can read the most-recent version of the `"mtcars"` pin:

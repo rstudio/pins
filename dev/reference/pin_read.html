@@ -77,7 +77,8 @@ it.</p>
 <span>  versioned <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  tags <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  urls <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  force_identical_write <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  force_identical_write <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  data_dict <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -109,9 +110,10 @@ you expect. You can find the hash of an existing pin by looking for
 <dd><p>File types used to save <code>x</code> to disk. Supports a single type or a
 vector of types (to pin in more than one format. Each type must be one of
 "csv", "json", "rds", "parquet", "arrow", or "qs2". If not supplied,
-will use JSON for bare lists and RDS for everything else. Be aware that CSV
-and JSON are plain text formats, while RDS, Parquet, Arrow, and
-<a href="https://CRAN.R-project.org/package=qs2" class="external-link">qs2</a> are binary formats.</p></dd>
+will use JSON for bare lists, Parquet for data frames, and RDS for
+everything else. Be aware that CSV and JSON are plain text formats, while
+RDS, Parquet, Arrow, and <a href="https://CRAN.R-project.org/package=qs2" class="external-link">qs2</a> are
+binary formats.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -155,8 +157,25 @@ link to a wiki or other documentation.</p></dd>
 
 <dt id="arg-force-identical-write">force_identical_write<a class="anchor" aria-label="anchor" href="#arg-force-identical-write"></a></dt>
 <dd><p>Store the pin even if the pin contents are
-identical to the last version (compared using the hash). Only the pin
-contents are compared, not the pin metadata. Defaults to <code>FALSE</code>.</p></dd>
+identical to the last version (compared using the hash). The hash covers
+pin contents, not metadata, so set this to <code>TRUE</code> to store metadata-only
+changes. Defaults to <code>FALSE</code>.</p></dd>
+
+
+<dt id="arg-data-dict">data_dict<a class="anchor" aria-label="anchor" href="#arg-data-dict"></a></dt>
+<dd><p>Path to an authored data dictionary YAML file. By default,
+<code>pin_write()</code> looks for <code>data-dict.yaml</code> in the working directory, but
+only when <code>x</code> is a data frame. To attach a dictionary to another object,
+pass its path. <code><a href="pin_download.html">pin_upload()</a></code> looks in the supplied directory or next to
+files from a single directory. Pass <code>NULL</code> explicitly to skip discovery
+and publish without a dictionary.
+You can also supply YAML text in <code>metadata[["data_dict"]]</code>, which takes
+precedence over discovery. The <code>data_dict</code> metadata key is reserved for
+dictionary YAML, even when discovery is disabled. Omit table <code>source</code>
+fields in the YAML.
+On Connect, the dictionary appears in a tab on the preview page. Rendering
+requires version <code>0.0.3</code> of the <code>data-dict</code> CLI. Install the CLI with
+<code>datadict::dd_install(version = "0.0.3")</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -177,11 +196,11 @@ if you want to perform the serialisation yourself and work just with files.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">b</span> <span class="op">|&gt;</span> <span class="fu">pin_write</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, <span class="st">"x"</span>, description <span class="op">=</span> <span class="st">"10 numbers"</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Guessing `type = 'rds'`</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Creating new version '20261211T175748Z-1ee8d'</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Creating new version '20261218T213700Z-1ee8d'</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Writing to pin 'x'</span>
 <span class="r-in"><span><span class="va">b</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pin board <span style="color: #0000BB;">&lt;pins_board_folder&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Path: '/tmp/Rtmpm4nMGI/pins-1cbc2c42c6d2'</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Path: '/tmp/RtmplYiviS/pins-19424e899fac'</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Cache size: 0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">b</span> <span class="op">|&gt;</span> <span class="fu"><a href="pin_meta.html">pin_meta</a></span><span class="op">(</span><span class="st">"x"</span><span class="op">)</span></span></span>
@@ -194,21 +213,21 @@ if you want to perform the serialisation yourself and work just with files.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ description: chr "10 numbers"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ tags       : NULL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ urls       : NULL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  $ created    : POSIXct[1:1], format: "2026-12-11 17:57:48"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ created    : POSIXct[1:1], format: "2026-12-18 21:37:00"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ api_version: int 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ user       : list()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ name       : chr "x"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ local      :List of 3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ dir    : 'fs_path' chr "/tmp/Rtmpm4nMGI/pins-1cbc2c42c6d2/x/20261211T175748Z-1ee8d"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ dir    : 'fs_path' chr "/tmp/RtmplYiviS/pins-19424e899fac/x/20261218T213700Z-1ee8d"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ url    : NULL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ version: chr "20261211T175748Z-1ee8d"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ version: chr "20261218T213700Z-1ee8d"</span>
 <span class="r-in"><span><span class="va">b</span> <span class="op">|&gt;</span> <span class="fu">pin_read</span><span class="op">(</span><span class="st">"x"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [1]  1  2  3  4  5  6  7  8  9 10</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Add a new version</span></span></span>
 <span class="r-in"><span><span class="va">b</span> <span class="op">|&gt;</span> <span class="fu">pin_write</span><span class="op">(</span><span class="fl">2</span><span class="op">:</span><span class="fl">11</span>, <span class="st">"x"</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Guessing `type = 'rds'`</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Creating new version '20261211T175748Z-f5ec5'</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Creating new version '20261218T213700Z-f5ec5'</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Writing to pin 'x'</span>
 <span class="r-in"><span><span class="va">b</span> <span class="op">|&gt;</span> <span class="fu">pin_read</span><span class="op">(</span><span class="st">"x"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [1]  2  3  4  5  6  7  8  9 10 11</span>
@@ -218,8 +237,8 @@ if you want to perform the serialisation yourself and work just with files.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 3</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   version                created             hash </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                  <span style="color: #949494; font-style: italic;">&lt;dttm&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 20261211T175748Z-1ee8d 2026-12-11 <span style="color: #949494;">17:57:48</span> 1ee8d</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 20261211T175748Z-f5ec5 2026-12-11 <span style="color: #949494;">17:57:48</span> f5ec5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 20261218T213700Z-1ee8d 2026-12-18 <span style="color: #949494;">21:37:00</span> 1ee8d</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 20261218T213700Z-f5ec5 2026-12-18 <span style="color: #949494;">21:37:00</span> f5ec5</span>
 <span class="r-in"><span><span class="va">b</span> <span class="op">|&gt;</span> <span class="fu">pin_read</span><span class="op">(</span><span class="st">"x"</span>, version <span class="op">=</span> <span class="va">.Last.value</span><span class="op">$</span><span class="va">version</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [1]  2  3  4  5  6  7  8  9 10 11</span>
 <span class="r-in"><span><span class="co"># (Normally you'd specify the version with a string, but since the</span></span></span>
@@ -227,7 +246,7 @@ if you want to perform the serialisation yourself and work just with files.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span> <span class="co"># Pin with multiple types</span></span></span>
 <span class="r-in"><span> <span class="va">b</span> <span class="op">|&gt;</span> <span class="fu">pin_write</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, <span class="st">"y"</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rds"</span>, <span class="st">"json"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Creating new version '20261211T175748Z-5d9e6'</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Creating new version '20261218T213700Z-5d9e6'</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Writing to pin 'y'</span>
 <span class="r-in"><span> <span class="va">b</span> <span class="op">|&gt;</span> <span class="fu">pin_read</span><span class="op">(</span><span class="st">"y"</span>, type <span class="op">=</span> <span class="st">"json"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [1]  1  2  3  4  5  6  7  8  9 10</span>

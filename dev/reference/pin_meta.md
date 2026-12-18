@@ -77,7 +77,7 @@ A list.
 b <- board_temp()
 b |> pin_write(head(mtcars), "mtcars", metadata = list("Hadley" = TRUE))
 #> Guessing `type = 'parquet'`
-#> Creating new version '20261211T175747Z-49eb1'
+#> Creating new version '20261218T213659Z-49eb1'
 #> Writing to pin 'mtcars'
 
 # Get the pin
@@ -102,24 +102,24 @@ b |> pin_meta("mtcars")
 #>  $ description: NULL
 #>  $ tags       : NULL
 #>  $ urls       : NULL
-#>  $ created    : POSIXct[1:1], format: "2026-12-11 17:57:47"
+#>  $ created    : POSIXct[1:1], format: "2026-12-18 21:36:59"
 #>  $ api_version: int 1
 #>  $ user       :List of 1
 #>   ..$ Hadley: logi TRUE
 #>  $ name       : chr "mtcars"
 #>  $ local      :List of 3
-#>   ..$ dir    : 'fs_path' chr "/tmp/Rtmpm4nMGI/pins-1cbc2f9982bb/mtcars/20261211T175747Z-49eb1"
+#>   ..$ dir    : 'fs_path' chr "/tmp/RtmplYiviS/pins-194253187894/mtcars/20261218T213659Z-49eb1"
 #>   ..$ url    : NULL
-#>   ..$ version: chr "20261211T175747Z-49eb1"
+#>   ..$ version: chr "20261218T213659Z-49eb1"
 # Get path to underlying data
 b |> pin_download("mtcars")
-#> [1] "/tmp/Rtmpm4nMGI/pins-1cbc2f9982bb/mtcars/20261211T175747Z-49eb1/mtcars.parquet"
+#> [1] "/tmp/RtmplYiviS/pins-194253187894/mtcars/20261218T213659Z-49eb1/mtcars.parquet"
 
 # Use tags instead
 b |> pin_write(tail(mtcars), "mtcars", tags = c("fuel-efficiency", "automotive"))
 #> Guessing `type = 'parquet'`
-#> Replacing version '20261211T175747Z-49eb1' with
-#> '20261211T175747Z-04548'
+#> Replacing version '20261218T213659Z-49eb1' with
+#> '20261218T213659Z-04548'
 #> Writing to pin 'mtcars'
 b |> pin_meta("mtcars")
 #> List of 13
@@ -131,12 +131,12 @@ b |> pin_meta("mtcars")
 #>  $ description: NULL
 #>  $ tags       : chr [1:2] "fuel-efficiency" "automotive"
 #>  $ urls       : NULL
-#>  $ created    : POSIXct[1:1], format: "2026-12-11 17:57:47"
+#>  $ created    : POSIXct[1:1], format: "2026-12-18 21:36:59"
 #>  $ api_version: int 1
 #>  $ user       : list()
 #>  $ name       : chr "mtcars"
 #>  $ local      :List of 3
-#>   ..$ dir    : 'fs_path' chr "/tmp/Rtmpm4nMGI/pins-1cbc2f9982bb/mtcars/20261211T175747Z-04548"
+#>   ..$ dir    : 'fs_path' chr "/tmp/RtmplYiviS/pins-194253187894/mtcars/20261218T213659Z-04548"
 #>   ..$ url    : NULL
-#>   ..$ version: chr "20261211T175747Z-04548"
+#>   ..$ version: chr "20261218T213659Z-04548"
 ```

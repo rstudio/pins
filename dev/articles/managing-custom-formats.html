@@ -135,7 +135,7 @@ directly:</p>
 <span><span class="co">#&gt; superseded by write_ipc_file().</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/pin_download.html">pin_upload</a></span><span class="op">(</span><span class="va">board</span>, paths <span class="op">=</span> <span class="va">path</span>, name <span class="op">=</span> <span class="va">pin_name</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Creating new version '20261211T175755Z-7f019'</span></span></code></pre></div>
+<span><span class="co">#&gt; Creating new version '20261218T213707Z-7f019'</span></span></code></pre></div>
 <p>Reading from the downloaded pin is straightforward;
 <code><a href="../reference/pin_download.html">pin_download()</a></code> returns a local path that can be piped to
 <code><a href="https://arrow.apache.org/docs/r/reference/read_feather.html" class="external-link">arrow::read_feather()</a></code>:</p>
@@ -181,7 +181,7 @@ using a certain tool, you might consider writing a helper function:</p>
 <span><span class="co">#&gt; Warning in write_ipc_impl(x = x, sink = sink, version = version,</span></span>
 <span><span class="co">#&gt; chunk_size = chunk_size, : write_feather(version = 2) has been</span></span>
 <span><span class="co">#&gt; superseded by write_ipc_file().</span></span>
-<span><span class="co">#&gt; Creating new version '20261211T175755Z-7f019'</span></span></code></pre></div>
+<span><span class="co">#&gt; Creating new version '20261218T213707Z-7f019'</span></span></code></pre></div>
 <p>As before, you can pipe the result of <code><a href="../reference/pin_download.html">pin_download()</a></code> to
 your reader function:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">

@@ -21,7 +21,8 @@ pin_upload(
   description = NULL,
   metadata = NULL,
   tags = NULL,
-  urls = NULL
+  urls = NULL,
+  data_dict = NULL
 )
 ```
 
@@ -86,6 +87,22 @@ pin_upload(
   A character vector of URLs for more info on the pin, such as a link to
   a wiki or other documentation.
 
+- data_dict:
+
+  Path to an authored data dictionary YAML file. By default,
+  [`pin_write()`](https://pins.rstudio.com/dev/reference/pin_read.md)
+  looks for `data-dict.yaml` in the working directory, but only when `x`
+  is a data frame. To attach a dictionary to another object, pass its
+  path. `pin_upload()` looks in the supplied directory or next to files
+  from a single directory. Pass `NULL` explicitly to skip discovery and
+  publish without a dictionary. You can also supply YAML text in
+  `metadata[["data_dict"]]`, which takes precedence over discovery. The
+  `data_dict` metadata key is reserved for dictionary YAML, even when
+  discovery is disabled. Omit table `source` fields in the YAML. On
+  Connect, the dictionary appears in a tab on the preview page.
+  Rendering requires version `0.0.3` of the `data-dict` CLI. Install the
+  CLI with `datadict::dd_install(version = "0.0.3")`.
+
 ## Value
 
 `pin_download()` returns a character vector of file paths;
@@ -99,10 +116,10 @@ board <- board_temp()
 
 board |> pin_upload(system.file("CITATION"))
 #> Guessing `name = 'CITATION'`
-#> Creating new version '20261211T175745Z-e599a'
+#> Creating new version '20261218T213658Z-e599a'
 path <- board |> pin_download("CITATION")
 path
-#> [1] "/tmp/Rtmpm4nMGI/pins-1cbc6d6f91de/CITATION/20261211T175745Z-e599a/CITATION"
+#> [1] "/tmp/RtmplYiviS/pins-19422c6e840a/CITATION/20261218T213658Z-e599a/CITATION"
 readLines(path)[1:5]
 #> [1] "bibentry(\"Manual\","                                                         
 #> [2] "         title = \"R: A Language and Environment for Statistical Computing\","

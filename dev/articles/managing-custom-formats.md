@@ -54,7 +54,7 @@ arrow::write_feather(mtcars, path, compression = "uncompressed")
 #> superseded by write_ipc_file().
 
 pin_upload(board, paths = path, name = pin_name)
-#> Creating new version '20261211T175755Z-7f019'
+#> Creating new version '20261218T213707Z-7f019'
 ```
 
 Reading from the downloaded pin is straightforward;
@@ -111,7 +111,7 @@ pin_upload_arrow(board, x = mtcars, name = "mtcars-arrow2")
 #> Warning in write_ipc_impl(x = x, sink = sink, version = version,
 #> chunk_size = chunk_size, : write_feather(version = 2) has been
 #> superseded by write_ipc_file().
-#> Creating new version '20261211T175755Z-7f019'
+#> Creating new version '20261218T213707Z-7f019'
 ```
 
 As before, you can pipe the result of

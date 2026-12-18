@@ -64,7 +64,7 @@ metadata:
 
 ten_letters <- factor(sample(letters, size = 10), levels = letters)
 board |> pin_write_factor_json(ten_letters, "letters-as-json")
-#> Creating new version '20261211T175752Z-099e2'
+#> Creating new version '20261218T213704Z-099e2'
 #> Writing to pin 'letters-as-json'
 ```
 

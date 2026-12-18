@@ -52,15 +52,15 @@ board <- board_temp(versioned = TRUE)
 
 board |> pin_write(data.frame(x = 1:5), name = "df")
 #> Guessing `type = 'parquet'`
-#> Creating new version '20261211T175749Z-b3722'
+#> Creating new version '20261218T213701Z-b3722'
 #> Writing to pin 'df'
 board |> pin_write(data.frame(x = 2:6), name = "df")
 #> Guessing `type = 'parquet'`
-#> Creating new version '20261211T175749Z-7e49b'
+#> Creating new version '20261218T213701Z-7e49b'
 #> Writing to pin 'df'
 board |> pin_write(data.frame(x = 3:7), name = "df")
 #> Guessing `type = 'parquet'`
-#> Creating new version '20261211T175749Z-3bf53'
+#> Creating new version '20261218T213701Z-3bf53'
 #> Writing to pin 'df'
 
 # pin_read() returns the latest version by default
@@ -79,9 +79,9 @@ board |> pin_versions("df")
 #> # A tibble: 3 × 3
 #>   version                created             hash 
 #>   <chr>                  <dttm>              <chr>
-#> 1 20261211T175749Z-3bf53 2026-12-11 17:57:49 3bf53
-#> 2 20261211T175749Z-7e49b 2026-12-11 17:57:49 7e49b
-#> 3 20261211T175749Z-b3722 2026-12-11 17:57:49 b3722
+#> 1 20261218T213701Z-3bf53 2026-12-18 21:37:01 3bf53
+#> 2 20261218T213701Z-7e49b 2026-12-18 21:37:01 7e49b
+#> 3 20261218T213701Z-b3722 2026-12-18 21:37:01 b3722
 
 ver <- pin_versions(board, "df")$version[[1]]
 board |> pin_read("df", version = ver)

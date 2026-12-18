@@ -75,10 +75,10 @@ board <- board_temp()
 
 board |> pin_upload(system.file("CITATION"))
 #> Guessing `name = 'CITATION'`
-#> Creating new version '20261211T175746Z-e599a'
+#> Creating new version '20261218T213658Z-e599a'
 path <- board |> pin_download("CITATION")
 path
-#> [1] "/tmp/Rtmpm4nMGI/pins-1cbc30576191/CITATION/20261211T175746Z-e599a/CITATION"
+#> [1] "/tmp/RtmplYiviS/pins-1942243d53a1/CITATION/20261218T213658Z-e599a/CITATION"
 readLines(path)[1:5]
 #> [1] "bibentry(\"Manual\","                                                         
 #> [2] "         title = \"R: A Language and Environment for Statistical Computing\","
